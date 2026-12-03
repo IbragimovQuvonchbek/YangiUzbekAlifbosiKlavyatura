@@ -77,3 +77,8 @@ bool uz_fallback_allowed(const wchar_t *focus_class, bool keys_pending) {
     return !keys_pending && wcscmp(focus_class, L"SysListView32") &&
            wcscmp(focus_class, L"SysTreeView32");
 }
+
+bool uz_keydown_pending() {
+    MSG msg;
+    return PeekMessageW(&msg, nullptr, WM_KEYDOWN, WM_KEYDOWN, PM_NOREMOVE | PM_NOYIELD) != 0;
+}

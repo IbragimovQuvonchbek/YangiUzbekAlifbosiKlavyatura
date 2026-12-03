@@ -206,10 +206,10 @@ private:
         wchar_t name[128] = {};
         if (focus) GetClassNameW(focus, name, 127);
         // Faqat oyna turi nomi va navbat holati; matn yo'q.
-        UZ_LOG("fallback: focus=%d class=%ls queue=%04x", focus != nullptr, name,
-               (unsigned)HIWORD(GetQueueStatus(QS_KEY)));
+        const bool pending = uz_keydown_pending();
+        UZ_LOG("fallback: focus=%d class=%ls pending=%d", focus != nullptr, name, pending);
         if (!focus || !GetClassNameW(focus, name, 127) ||
-            !uz_fallback_allowed(name, HIWORD(GetQueueStatus(QS_KEY)) != 0))
+            !uz_fallback_allowed(name, pending))
         {
             UZ_LOG("fallback: refused");
             return;

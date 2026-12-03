@@ -20,6 +20,9 @@ bool uz_is_password_edit(const wchar_t *class_name, long style);
 // Bir klaviatura xabarini tanituvchi son: takror chaqiruvda bir xil, avtotakrorda har xil.
 uint64_t uz_key_stamp(long info, long message_time);
 
+// Navbatda hali ishlanmagan tugma bosilishi bormi (qo'yib yuborishlar hisobga olinmaydi).
+bool uz_keydown_pending();
+
 // Matnni tekshirmay o'chirish (zaxira yo'l) mumkinmi.
 bool uz_fallback_allowed(const wchar_t *focus_class, bool keys_pending);
 

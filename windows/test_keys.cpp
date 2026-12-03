@@ -3,6 +3,18 @@
 #include "keys.h"
 
 int main() {
+    // Shift'ning qo'yib yuborilishi navbatda tursa ham zaxira yo'l to'silmaydi;
+    // faqat keyingi bosish to'sadi.
+    MSG msg;
+    PeekMessageW(&msg, nullptr, 0, 0, PM_NOREMOVE);  // navbatni yaratadi
+    assert(!uz_keydown_pending());
+    PostThreadMessageW(GetCurrentThreadId(), WM_KEYUP, VK_SHIFT, 0);
+    assert(!uz_keydown_pending());
+    PostThreadMessageW(GetCurrentThreadId(), WM_KEYDOWN, 'A', 0);
+    assert(uz_keydown_pending());
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {}
+    assert(!uz_keydown_pending());
+
     // bir xabarning takror chaqiruvi bir xil, avtotakrorning keyingi bosishi boshqa
     assert(uz_key_stamp(0x40100001, 500) == uz_key_stamp(0x40100001, 500));
     assert(uz_key_stamp(0x40100001, 500) != uz_key_stamp(0x40100001, 533));
