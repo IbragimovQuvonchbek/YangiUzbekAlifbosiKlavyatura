@@ -1,6 +1,6 @@
 @echo off
 rem Sinov o'rnatuvchisi. O'ng tugma - "Administrator sifatida ishga tushirish".
-set DIR=%ProgramFiles%\UzbekNewTest3
+set DIR=%ProgramFiles%\UzbekNewTest4
 mkdir "%DIR%\x64" "%DIR%\x86"
 copy /y "%~dp0x64\uzbek-new.dll" "%DIR%\x64\"
 copy /y "%~dp0x86\uzbek-new.dll" "%DIR%\x86\"

@@ -1,5 +1,6 @@
 #include <new>
 #include <inputscope.h>
+#include "diag.h"
 #include "service.h"
 
 namespace {
@@ -63,6 +64,7 @@ bool run_sync(ITfContext *context, TfClientId client, DWORD access, Job &job) {
     const HRESULT hr =
         context->RequestEditSession(client, session, TF_ES_SYNC | access, &result);
     const bool ok = SUCCEEDED(hr) && SUCCEEDED(result) && session->ok;
+    if (!ok) UZ_LOG("edit session: access=%lx hr=%08lx result=%08lx job=%d", access, hr, result, session->ok);
     session->Release();
     return ok;
 }

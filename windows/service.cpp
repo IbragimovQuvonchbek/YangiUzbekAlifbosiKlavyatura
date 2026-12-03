@@ -1,4 +1,5 @@
 #include <new>
+#include "diag.h"
 #include "keys.h"
 #include "service.h"
 
@@ -11,9 +12,15 @@ bool blocked(ITfContext *context, TfClientId client) {
     if (focus && GetClassNameW(focus, name, 127) &&
         (uz_blocked_window_class(name) ||
          uz_is_password_edit(name, GetWindowLongW(focus, GWL_STYLE))))
+    {
+        UZ_LOG("blocked: focus window");
         return true;
+    }
     wchar_t top[128] = {};
-    if (GetClassNameW(GetForegroundWindow(), top, 127) && uz_blocked_window_class(top)) return true;
+    if (GetClassNameW(GetForegroundWindow(), top, 127) && uz_blocked_window_class(top)) {
+        UZ_LOG("blocked: console");
+        return true;
+    }
 
     ITfCompartmentMgr *manager = nullptr;
     bool disabled = false;
@@ -28,7 +35,9 @@ bool blocked(ITfContext *context, TfClientId client) {
         }
         manager->Release();
     }
-    return disabled || uz_has_password_scope(context, client);
+    const bool password = uz_has_password_scope(context, client);
+    if (disabled || password) UZ_LOG("blocked: disabled=%d password=%d", disabled, password);
+    return disabled || password;
 }
 
 class Service final : public ITfTextInputProcessor,
@@ -73,6 +82,7 @@ public:
                                static_cast<ITfThreadMgrEventSink *>(this), &cookie_);
             source->Release();
         }
+        UZ_LOG("activate: key sink hr=%08lx", hr);
         return hr;
     }
     STDMETHODIMP Deactivate() override {
@@ -149,13 +159,18 @@ private:
     // yadro ikkinchisida hech narsa qilmaydi.
     void release(ITfContext *context, WPARAM vk, LPARAM info) {
         flow_.up();
+        if (vk == VK_SHIFT || vk == VK_RSHIFT)
+            UZ_LOG("shift up: vk=%02x scan=%02x", (unsigned)vk, (unsigned)((info >> 16) & 0xff));
         if (!context || !uz_is_right_shift(static_cast<unsigned>(vk), static_cast<long>(info)))
             return;
         try {
             const uz_result r = uz_session_accept_up(session_, GetTickCount());
+            UZ_LOG("rshift up: action=%d offered=%d", r.action, uz_session_pending(session_));
             if (r.action != UZ_REPLACE) return;
             popup_.hide();
-            uz_replace(context, client_, r.typed, r.replacement);
+            const bool done = uz_replace(context, client_, r.typed, r.replacement);
+            UZ_LOG("replace: ok=%d", done);
+            (void)done;
         } catch (...) {
         }
     }
@@ -183,10 +198,15 @@ private:
 
             if (kind == UZ_KEY_CHAR && !command && !(flow_.fed && flow_.fed_stamp == stamp)) {
                 wchar_t before = 0;
-                uz_read_before(context, client_, &before);
+                const bool read = uz_read_before(context, client_, &before);
+                UZ_LOG("read before: ok=%d", read);
+                (void)read;
                 uz_session_set_before(session_, before);
             }
 
+            if (vk == VK_SHIFT || vk == VK_RSHIFT)
+                UZ_LOG("shift down(%d): scan=%02x command=%d offered=%d", down,
+                       (unsigned)((info >> 16) & 0xff), command, uz_session_pending(session_));
             if (uz_is_right_shift(static_cast<unsigned>(vk), static_cast<long>(info)) && !command) {
                 uz_session_accept_down(session_, GetTickCount());
                 return;
@@ -195,6 +215,7 @@ private:
             uz_result r = {};
             *eaten = down ? flow_.down(kind, ch, command, stamp, &r)
                           : flow_.test(kind, ch, command, stamp, &r);
+            if (r.action != UZ_NONE) UZ_LOG("key(%d): action=%d", down, r.action);
             if (r.action == UZ_SHOW) popup_.show(context, client_, r.replacement);
             if (r.action == UZ_HIDE) popup_.hide();
         } catch (...) {

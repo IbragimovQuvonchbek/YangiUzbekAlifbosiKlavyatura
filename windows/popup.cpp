@@ -1,4 +1,5 @@
 #include <wchar.h>
+#include "diag.h"
 #include "service.h"
 
 namespace {
@@ -50,7 +51,9 @@ void register_class() {
 POINT place(ITfContext *context, TfClientId client) {
     POINT at = {0, 0};
     RECT rect;
-    if (uz_caret_rect(context, client, &rect)) {
+    const bool caret = uz_caret_rect(context, client, &rect);
+    UZ_LOG("popup: caret=%d", caret);
+    if (caret) {
         at.x = rect.left;
         at.y = rect.bottom + 4;
     } else if (GetWindowRect(GetForegroundWindow(), &rect)) {
@@ -77,7 +80,10 @@ void UzPopup::show(ITfContext *context, TfClientId client, uint32_t replacement)
         window_ = CreateWindowExW(WS_EX_NOACTIVATE | WS_EX_TOPMOST | WS_EX_TOOLWINDOW, kClass, L"",
                                   WS_POPUP, 0, 0, kWidth, kHeight, nullptr, nullptr, g_module,
                                   nullptr);
-        if (!window_) return;
+        if (!window_) {
+            UZ_LOG("popup: create failed err=%lu", GetLastError());
+            return;
+        }
     }
     wchar_t text[32];
     _snwprintf(text, 31, L"%lc   \x21E7 o'ng Shift", static_cast<wint_t>(replacement));
@@ -86,6 +92,7 @@ void UzPopup::show(ITfContext *context, TfClientId client, uint32_t replacement)
     const POINT at = place(context, client);
     SetWindowPos(window_, HWND_TOPMOST, at.x, at.y, kWidth, kHeight,
                  SWP_NOACTIVATE | SWP_SHOWWINDOW);
+    UZ_LOG("popup: x=%ld y=%ld visible=%d", at.x, at.y, IsWindowVisible(window_));
     InvalidateRect(window_, nullptr, TRUE);
     UpdateWindow(window_);
 }
