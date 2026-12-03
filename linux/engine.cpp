@@ -8,6 +8,7 @@ struct UzEngine {
     IBusEngine parent;
     uz_session *session;
     guint purpose;
+    glong expected_cursor;  // taklif ochilganda kursor turishi kerak bo'lgan joy, noma'lum: -1
 };
 struct UzEngineClass {
     IBusEngineClass parent;
@@ -18,7 +19,8 @@ G_DEFINE_TYPE(UzEngine, uz_engine, IBUS_TYPE_ENGINE)
 #define UZ_ENGINE(o) (reinterpret_cast<UzEngine *>(o))
 
 static const guint kCommandMask =
-    IBUS_CONTROL_MASK | IBUS_MOD1_MASK | IBUS_SUPER_MASK | IBUS_META_MASK | IBUS_MOD5_MASK;
+    IBUS_CONTROL_MASK | IBUS_MOD1_MASK | IBUS_SUPER_MASK | IBUS_META_MASK | IBUS_MOD4_MASK |
+    IBUS_MOD5_MASK;
 static const guint kBackspaceKeycode = 14;
 
 static uz_key_kind classify(guint keyval, gunichar c) {
@@ -65,30 +67,55 @@ static void apply(IBusEngine *engine, const uz_result &r) {
     }
 }
 
-// Almashtirish xavfsizmi: matn belgilanmagan va kursor oldida o'sha juftlik turibdi.
+// Ilova bergan atrofdagi matn. length 0: ma'lumot yo'q.
+struct Surrounding {
+    gunichar *chars = nullptr;
+    guint length = 0, cursor = 0, anchor = 0;
+
+    explicit Surrounding(IBusEngine *engine) {
+        if (!(engine->client_capabilities & IBUS_CAP_SURROUNDING_TEXT)) return;
+        IBusText *text = nullptr;
+        ibus_engine_get_surrounding_text(engine, &text, &cursor, &anchor);
+        if (!text) return;
+        glong n = 0;
+        chars = g_utf8_to_ucs4_fast(ibus_text_get_text(text), -1, &n);
+        length = static_cast<guint>(n);
+    }
+    ~Surrounding() { g_free(chars); }
+    Surrounding(const Surrounding &) = delete;
+};
+
+// Almashtirish xavfsizmi: matn belgilanmagan, kursor joyida va oldida o'sha juftlik turibdi.
 // Ilova atrofdagi matnni bermasa, tekshirib bo'lmaydi va almashtirishga ruxsat beriladi.
 static bool safe_to_replace(IBusEngine *engine, const uint32_t typed[2]) {
-    if (!(engine->client_capabilities & IBUS_CAP_SURROUNDING_TEXT)) return true;
-    IBusText *text = nullptr;
-    guint cursor = 0, anchor = 0;
-    ibus_engine_get_surrounding_text(engine, &text, &cursor, &anchor);
-    if (!text) return true;
-    glong length = 0;
-    gunichar *chars = g_utf8_to_ucs4_fast(ibus_text_get_text(text), -1, &length);
-    bool safe = true;
-    if (length > 0)
-        safe = cursor == anchor && cursor <= static_cast<guint>(length) &&
-               uz_text_matches(chars, cursor, typed);
-    g_free(chars);
-    return safe;
+    const Surrounding s(engine);
+    if (s.length == 0) return true;
+    const glong expected = UZ_ENGINE(engine)->expected_cursor;
+    return s.cursor == s.anchor && s.cursor <= s.length &&
+           (expected < 0 || s.cursor == static_cast<guint>(expected)) &&
+           uz_text_matches(s.chars, s.cursor, typed);
 }
 
 static gboolean process_key_event(IBusEngine *engine, guint keyval, guint, guint state) {
     if (state & IBUS_RELEASE_MASK) return FALSE;
-    if (!uz_enabled_for_purpose(UZ_ENGINE(engine)->purpose)) return FALSE;
+    UzEngine *self = UZ_ENGINE(engine);
+    if (!uz_enabled_for_purpose(self->purpose)) return FALSE;
     const gunichar c = ibus_keyval_to_unicode(keyval);
-    const uz_result r = uz_session_key(UZ_ENGINE(engine)->session, classify(keyval, c), c,
-                                       (state & kCommandMask) != 0);
+    const uz_key_kind kind = classify(keyval, c);
+
+    glong cursor = -1;
+    if (kind == UZ_KEY_CHAR) {
+        const Surrounding s(engine);
+        if (s.length > 0 && s.cursor == s.anchor && s.cursor <= s.length) {
+            cursor = s.cursor;
+            if (s.cursor > 0) uz_session_set_before(self->session, s.chars[s.cursor - 1]);
+        }
+    }
+
+    const uz_result r =
+        uz_session_key(self->session, kind, c, (state & kCommandMask) != 0);
+    // Bu paytda yangi belgi hali ilovaga yetib bormagan, shuning uchun +1.
+    if (r.action == UZ_SHOW) self->expected_cursor = cursor < 0 ? -1 : cursor + 1;
     if (r.action == UZ_REPLACE && !safe_to_replace(engine, r.typed)) {
         g_message("replace: skipped");
         ibus_engine_hide_auxiliary_text(engine);
@@ -112,8 +139,7 @@ static void focus_in(IBusEngine *engine) {
 }
 static void focus_out(IBusEngine *engine) {
     clear(engine, "focus_out");
-    // Keyingi maydon turini bildirmasa, eski tur saqlanib qolmasin.
-    UZ_ENGINE(engine)->purpose = IBUS_INPUT_PURPOSE_FREE_FORM;
+    // purpose tiklanmaydi: IBus o'sha maydonga qaytilganda turni qayta yubormaydi.
 }
 static void set_content_type(IBusEngine *engine, guint purpose, guint) {
     UZ_ENGINE(engine)->purpose = purpose;

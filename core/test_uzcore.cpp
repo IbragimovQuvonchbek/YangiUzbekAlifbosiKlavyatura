@@ -81,6 +81,26 @@ static void test_clearing() {
       assert(!t.k(UZ_KEY_TAB).consumed); }
 }
 
+static void test_many_backspaces() {
+    T t;
+    t.ch('o'); t.ch('x'); t.ch('y'); t.ch('z');
+    for (int i = 0; i < 3; i++) t.k(UZ_KEY_BACKSPACE);
+    assert(t.ch('\'').replacement == 0xF6);
+}
+
+static void test_letter_before_cursor() {
+    { T t; uz_session_set_before(t.s, 'o');
+      uz_result r = t.ch('\'');
+      assert(r.action == UZ_SHOW && r.typed[0] == 'o' && r.replacement == 0xF6);
+      assert(t.k(UZ_KEY_TAB).action == UZ_REPLACE); }
+    { T t; t.ch('a'); uz_session_set_before(t.s, 'S'); assert(t.ch('h').replacement == 0x15E); }
+    // faqat keyingi bitta belgiga amal qiladi
+    { T t; uz_session_set_before(t.s, 's'); t.ch('a'); t.k(UZ_KEY_OTHER);
+      assert(t.ch('h').action == UZ_NONE); }
+    // ilova eskirgan matn bersa ham, hozirgina yozilgan juftlik yo'qolmaydi
+    { T t; t.ch('s'); uz_session_set_before(t.s, 'a'); assert(t.ch('h').action == UZ_SHOW); }
+}
+
 int main() {
     test_pairs();
     test_tab_replaces_once();
@@ -89,4 +109,6 @@ int main() {
     test_shift_between_letters();
     test_backspace_correction();
     test_clearing();
+    test_many_backspaces();
+    test_letter_before_cursor();
 }

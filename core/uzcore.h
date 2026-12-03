@@ -20,6 +20,8 @@ typedef struct {
 typedef struct uz_session uz_session;
 uz_session *uz_session_new(void);
 void uz_session_free(uz_session *);
+/* Ilovadagi kursor oldida turgan belgi (noma'lum bo'lsa 0). Faqat keyingi tugmaga amal qiladi. */
+void uz_session_set_before(uz_session *, uint32_t codepoint);
 uz_result uz_session_key(uz_session *, uz_key_kind, uint32_t codepoint, int command_modifier);
 uz_result uz_session_reset(uz_session *);  /* HIDE, agar taklif ochiq bo'lsa */
 

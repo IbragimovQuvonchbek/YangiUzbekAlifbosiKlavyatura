@@ -17,10 +17,13 @@ if [ "$(id -u)" = 0 ]; then
     exit 1
 fi
 
-if command -v gsettings >/dev/null && ask "'O'zbek (yangi)' kiritish manbalaridan olib tashlansinmi?"; then
-    old=$(gsettings get $SCHEMA sources)
-    new=$(python3 -I linux/sources.py remove "$old")
-    gsettings set $SCHEMA sources "$new"
+if command -v gsettings >/dev/null && echo "${XDG_CURRENT_DESKTOP:-}" | grep -q GNOME &&
+    ask "'O'zbek (yangi)' kiritish manbalaridan olib tashlansinmi?"; then
+    # Bu qadam xato bersa ham, fayllarni o'chirish davom etadi.
+    { old=$(gsettings get $SCHEMA sources) &&
+        new=$(python3 -I linux/sources.py remove "$old") &&
+        gsettings set $SCHEMA sources "$new"; } ||
+        echo "Ro'yxatni o'zgartirib bo'lmadi: sozlamalardan qo'lda olib tashlang."
 fi
 
 if ask "$BIN va $XML o'chirilsinmi (administrator paroli kerak)?"; then

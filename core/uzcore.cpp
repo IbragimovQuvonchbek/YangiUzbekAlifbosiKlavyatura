@@ -1,5 +1,7 @@
 #include "uzcore.h"
 
+#include <string>
+
 namespace {
 bool is_apostrophe(uint32_t c) {
     return c == 0x27 || c == 0x60 || c == 0x2BB || c == 0x2BC || c == 0x2018 || c == 0x2019;
@@ -28,16 +30,33 @@ uint32_t uz_match(uint32_t first, uint32_t second) {
     return 0;
 }
 
-// Faqat oxirgi ikki belgi xotirada turadi.
+// Oxirgi bir necha belgi xotirada turadi (o'chirishlarni hisobga olish uchun).
 struct uz_session {
-    uint32_t prev = 0;
-    uint32_t last = 0;
+    static const size_t kHistory = 16;
+    std::u32string history;
+    uint32_t before = 0;  // ilova aytgan, kursor oldidagi belgi
+    bool offered = false;
+    uint32_t typed[2] = {0, 0};
 
-    uint32_t pending() const { return uz_match(prev, last); }
-    void clear() { prev = last = 0; }
+    void clear() {
+        history.clear();
+        before = 0;
+        offered = false;
+    }
+
+    // Oxirgi ikki belgi juftlik bo'lsa, taklifni ochadi.
+    bool offer() {
+        const size_t n = history.size();
+        offered = n >= 2 && uz_match(history[n - 2], history[n - 1]) != 0;
+        if (offered) {
+            typed[0] = history[n - 2];
+            typed[1] = history[n - 1];
+        }
+        return offered;
+    }
 
     uz_result suggestion(uz_action action) const {
-        return {action, 0, {prev, last}, pending()};
+        return {action, 0, {typed[0], typed[1]}, uz_match(typed[0], typed[1])};
     }
 };
 
@@ -47,25 +66,34 @@ void uz_session_free(uz_session *s) { delete s; }
 
 uz_result uz_session_reset(uz_session *s) {
     uz_result r = {};
-    if (s->pending()) r.action = UZ_HIDE;
+    if (s->offered) r.action = UZ_HIDE;
     s->clear();
     return r;
 }
+
+void uz_session_set_before(uz_session *s, uint32_t codepoint) { s->before = codepoint; }
 
 uz_result uz_session_key(uz_session *s, uz_key_kind kind, uint32_t codepoint, int command_modifier) {
     if (kind == UZ_KEY_MODIFIER) return {};
     if (command_modifier) return uz_session_reset(s);
 
-    const bool was_pending = s->pending() != 0;
+    const bool was_pending = s->offered;
+    const uint32_t before = s->before;
+    s->before = 0;
     uz_result r = {};
 
     switch (kind) {
-        case UZ_KEY_CHAR:
-            s->prev = s->last;
-            s->last = codepoint;
-            if (s->pending()) return s->suggestion(UZ_SHOW);
+        case UZ_KEY_CHAR: {
+            std::u32string &h = s->history;
+            const bool typed_pair = !h.empty() && uz_match(h.back(), codepoint);
+            // Foydalanuvchi kursorni harf yoniga qaytargan bo'lishi mumkin.
+            if (!typed_pair && before && uz_match(before, codepoint)) h.assign(1, before);
+            h.push_back(codepoint);
+            if (h.size() > uz_session::kHistory) h.erase(0, 1);
+            if (s->offer()) return s->suggestion(UZ_SHOW);
             if (was_pending) r.action = UZ_HIDE;
             return r;
+        }
         case UZ_KEY_TAB:
             if (!was_pending) break;
             r = s->suggestion(UZ_REPLACE);
@@ -78,8 +106,8 @@ uz_result uz_session_key(uz_session *s, uz_key_kind kind, uint32_t codepoint, in
             r.consumed = 1;
             return r;
         case UZ_KEY_BACKSPACE:
-            s->last = s->prev;
-            s->prev = 0;
+            if (!s->history.empty()) s->history.pop_back();
+            s->offered = false;
             if (was_pending) r.action = UZ_HIDE;
             return r;
         default:

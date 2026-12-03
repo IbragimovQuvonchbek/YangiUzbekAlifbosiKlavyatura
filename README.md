@@ -1,6 +1,8 @@
 # Yangi o'zbek harflari (Linux)
 
 `o'`, `g'`, `sh`, `ch` yozilganda `ö`, `ğ`, `ş`, `ç` taklif qilinadi.
+Kursorni `o`, `g`, `s`, `c` yoniga qaytarib `'` yoki `h` yozsangiz ham taklif chiqadi
+(ilova kursor atrofidagi matnni bersa).
 **Tab** almashtiradi, **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
 Parol, PIN va terminal maydonlarida (ilova maydon turini bildirsa) o'chiq.
 Yozilgan matn saqlanmaydi va hech qayerga yuborilmaydi.

@@ -19,3 +19,8 @@ javob: "hammasida ishladi". Ilova bo'yicha tafsilot (surrounding text, oyna joyi
 yozib olinmagan. Almashtirish usuli o'zgartirilmaydi.
 
 Xavfsizlik qoidalaridan keyingi qo'lda sinov (7 holat, foydalanuvchi, 2026-12-03): "hammasi ishladi".
+
+## Tasdiqlanmagan holatlar (yakuniy tekshiruvdan)
+- Qo'lda sinovlarda ilova bo'yicha tafsilot yozib olinmagan.
+- Atrofdagi matnni bermaydigan ilovalarda BackSpace va yangi harf tartibi tez
+  yozishda buzilishi mumkin (taxmin, sinalmagan).

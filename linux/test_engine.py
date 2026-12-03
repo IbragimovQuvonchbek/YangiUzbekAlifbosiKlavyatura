@@ -17,7 +17,7 @@ def pump():
         GLib.MainContext.default().iteration(False)
 
 
-def run(keys, cap=BASE, purpose=None, surround=None):
+def run(keys, cap=BASE, purpose=None, surround=None, state=None):
     """Kalitlarni yuboradi; (Tab ushlandimi, yozilgan matn, taklif chiqdimi) qaytaradi."""
     ctx = bus.create_input_context("uz-test")
     commits, offers = [], []
@@ -33,11 +33,21 @@ def run(keys, cap=BASE, purpose=None, surround=None):
         pump()
     handled = False
     for key in keys:
+        if key == "REFOCUS":
+            ctx.focus_out()
+            pump()
+            ctx.focus_in()
+            pump()
+            continue
+        if isinstance(key, tuple):  # (matn, kursor): ilova atrofdagi matnni yuboradi
+            ctx.set_surrounding_text(IBus.Text.new_from_string(key[0]), key[1], key[1])
+            pump()
+            continue
         if key == TAB and surround is not None:
             ctx.set_surrounding_text(IBus.Text.new_from_string(surround[0]), *surround[1:])
             pump()
         value = key if isinstance(key, int) else IBus.unicode_to_keyval(key)
-        handled = ctx.process_key_event(value, 0, 0)
+        handled = ctx.process_key_event(value, 0, (state or {}).get(key, 0))
         pump()
     ctx.focus_out()
     pump()
@@ -53,4 +63,10 @@ assert run(SH, cap=SURROUNDING, surround=("ash", 3, 3)) == (True, "ş", True), "
 assert run(SH, cap=SURROUNDING, surround=("ashxyz", 6, 6)) == (False, "", True), "kursor ko'chgan"
 assert run(SH, cap=SURROUNDING, surround=("ash", 3, 0)) == (False, "", True), "matn belgilangan"
 assert run(["s", "h", "a", TAB]) == (False, "", True), "yozishda davom etilgan"
+PASSWORD = IBus.InputPurpose.PASSWORD
+assert run(["REFOCUS"] + SH, purpose=PASSWORD) == (False, "", False), "parol: fokus qaytgach"
+assert run(SH, state={"s": IBus.ModifierType.MOD4_MASK}) == (False, "", False), "Super+s"
+assert run([("o", 1), "'", ("o'", 2), TAB], cap=SURROUNDING) == (True, "ö", True), "o yoniga qaytib"
+assert run([("push wash", 8), "s", ("push washs", 9), "h", ("push wash", 4), TAB],
+           cap=SURROUNDING) == (False, "", True), "boshqa joydagi bir xil juftlik"
 print("engine testlari o'tdi")

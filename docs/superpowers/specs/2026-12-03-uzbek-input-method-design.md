@@ -38,6 +38,9 @@ kirill yozuvi, telefon ilovalari, internetga ulanish va statistika yig'ish.
 - Harfning katta-kichikligi juftlikning birinchi harfidan olinadi.
   `sH`, `cH` uchun taklif chiqmaydi (taklif).
 - Taklif juftlik yozilishi bilan chiqadi. So'z o'rtasida ham ishlaydi.
+- O'chirib qayta yozilganda yoki kursor harf yoniga qaytarilib `'`/`h` yozilganda ham
+  chiqadi (2026-12-03 da qo'shildi). Kursor holati uchun ilova atrofdagi matnni
+  berishi kerak. Xotirada ko'pi bilan oxirgi 16 belgi turadi.
 - **Tab:** juftlik yangi harfga almashadi, Tab ilovaga uzatilmaydi.
 - **Boshqa tugma:** taklif yopiladi, tugma odatdagidek ishlaydi.
 - **Esc:** taklif yopiladi, matn o'zgarmaydi (taklif).

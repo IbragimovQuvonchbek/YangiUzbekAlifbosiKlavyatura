@@ -38,7 +38,8 @@ if ! command -v gsettings >/dev/null || ! echo "${XDG_CURRENT_DESKTOP:-}" | grep
     echo "3/3. GNOME topilmadi. IBus sozlamalaridan (ibus-setup) 'O'zbek (yangi)' ni qo'lda qo'shing."
 elif ask "3/3. Kiritish manbalaringizga 'O'zbek (yangi)' qo'shiladi, mavjudlari qoladi. Davom etamizmi?"; then
     old=$(gsettings get $SCHEMA sources)
-    new=$(python3 -I linux/sources.py add "$old")
+    layout=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: *\([^,]*\).*/\1/p')
+    new=$(python3 -I linux/sources.py add "$old" "${layout:-us}")
     gsettings set $SCHEMA sources "$new"
     echo "Tayyor. Super+Space bilan 'O'zbek (yangi)' ni tanlang."
     echo "Ro'yxatda ko'rinmasa, tizimdan chiqib qayta kiring."
