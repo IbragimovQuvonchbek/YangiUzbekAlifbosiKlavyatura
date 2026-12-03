@@ -52,7 +52,7 @@ Dastur **Windows va Linux** operatsion tizimlari uchun mavjud.
 
 Windows tizimida quyidagi bo‘limga o‘ting:
 
-**Control Panel → Programs and Features → Uzbek New → Uninstall**
+**Control Panel → Programs and Features → Yangi o'zbek harflari → Uninstall**
 
 ---
 
@@ -165,6 +165,19 @@ Kerakli harf birikmasini yozing. Almashtirish taklifi paydo bo‘lgach, **o‘ng
 | O'qituvchi | Öqituvçi |
 | Bog'cha | Boğça |
 | Qo'shiq | Qöşiq |
+
+---
+
+## 🛠️ Koddan yig‘ish (dasturchilar uchun)
+
+Debian asosidagi Linux (Kali’da sinalgan) kerak. Windows fayllari ham Linuxda yig‘iladi.
+
+```bash
+./scripts/setup-deps.sh      # yig‘ish vositalari, root kerak emas
+./scripts/build.sh           # Linux moduli va testlar
+./scripts/package-deb.sh     # .deb paket
+./scripts/build-windows.sh   # Windows .exe (MinGW, NSIS va Wine kerak)
+```
 
 ---
 
