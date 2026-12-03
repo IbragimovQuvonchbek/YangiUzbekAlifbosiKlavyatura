@@ -64,6 +64,8 @@ uz_session *uz_session_new(void) { return new uz_session(); }
 
 void uz_session_free(uz_session *s) { delete s; }
 
+int uz_session_pending(const uz_session *s) { return s->offered; }
+
 uz_result uz_session_reset(uz_session *s) {
     uz_result r = {};
     if (s->offered) r.action = UZ_HIDE;

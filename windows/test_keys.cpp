@@ -1,0 +1,43 @@
+#include <windows.h>
+#include <cassert>
+#include "keys.h"
+
+int main() {
+    assert(uz_vk_kind(VK_TAB, L'\t') == UZ_KEY_TAB);
+    assert(uz_vk_kind(VK_ESCAPE, 27) == UZ_KEY_ESCAPE);
+    assert(uz_vk_kind(VK_BACK, 8) == UZ_KEY_BACKSPACE);
+    assert(uz_vk_kind(VK_SHIFT, 0) == UZ_KEY_MODIFIER);
+    assert(uz_vk_kind(VK_CAPITAL, 0) == UZ_KEY_MODIFIER);
+    assert(uz_vk_kind(VK_CONTROL, 0) == UZ_KEY_MODIFIER);
+    assert(uz_vk_kind(VK_LEFT, 0) == UZ_KEY_OTHER);
+    assert(uz_vk_kind(VK_RETURN, L'\r') == UZ_KEY_OTHER);
+    assert(uz_vk_kind('S', L's') == UZ_KEY_CHAR);
+
+    uz_session *s = uz_session_new();
+    UzKeyFlow flow{s};
+    uz_result r = {};
+    // test ikki marta chaqirilsa ham belgi bir marta kiradi
+    assert(!flow.test(UZ_KEY_CHAR, 's', false, 1, &r));
+    assert(!flow.test(UZ_KEY_CHAR, 's', false, 1, &r));
+    flow.up();
+    assert(!flow.test(UZ_KEY_CHAR, 'h', false, 2, &r) && r.action == UZ_SHOW);
+    assert(!flow.test(UZ_KEY_CHAR, 'h', false, 2, &r));
+    assert(!flow.down(UZ_KEY_CHAR, 'h', false, 2, &r) && r.action == UZ_NONE);
+    flow.up();
+    assert(uz_session_pending(s));
+    // Tab ushlanadi, lekin faqat down'da bajariladi
+    assert(flow.test(UZ_KEY_TAB, 0, false, 3, &r) && r.action == UZ_NONE);
+    assert(uz_session_pending(s));
+    assert(flow.down(UZ_KEY_TAB, 0, false, 3, &r) && r.action == UZ_REPLACE);
+    assert(!uz_session_pending(s));
+    flow.up();
+    // down test'siz chaqirilsa ham belgi kiradi; up'dan keyin bir xil stamp yangi bosish
+    flow.down(UZ_KEY_CHAR, 'c', false, 4, &r);
+    flow.up();
+    flow.down(UZ_KEY_CHAR, 'h', false, 4, &r);
+    assert(r.action == UZ_SHOW);
+    flow.up();
+    // Ctrl+Tab ushlanmaydi
+    assert(!flow.test(UZ_KEY_TAB, 0, true, 5, &r) && !uz_session_pending(s));
+    uz_session_free(s);
+}
