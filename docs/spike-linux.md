@@ -17,3 +17,5 @@ konteksti navbatlashgan). Sabab shu deb taxmin qilinadi, isbotlanmagan.
 `sh` + taklif ishladi. Telegram, brauzer maydoni va LibreOffice sinovi so'ralganda
 javob: "hammasida ishladi". Ilova bo'yicha tafsilot (surrounding text, oyna joyi)
 yozib olinmagan. Almashtirish usuli o'zgartirilmaydi.
+
+Xavfsizlik qoidalaridan keyingi qo'lda sinov (7 holat, foydalanuvchi, 2026-12-03): "hammasi ishladi".
