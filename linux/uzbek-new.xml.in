@@ -4,7 +4,8 @@
   <description>Yangi o'zbek harflari</description>
   <exec>@BIN@ --ibus</exec>
   <version>0.1</version>
-  <author>uzbek-new</author>
+  <homepage>https://github.com/IbragimovQuvonchbek</homepage>
+  <author>Ibragimov Kuvonchbek</author>
   <license>MIT</license>
   <textdomain>uzbek-new</textdomain>
   <engines>
@@ -14,7 +15,7 @@
       <description>Yangi o'zbek harflari</description>
       <language>uz</language>
       <license>MIT</license>
-      <author>uzbek-new</author>
+      <author>Ibragimov Kuvonchbek</author>
       <layout>us</layout>
       <symbol>Ö</symbol>
     </engine>

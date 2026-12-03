@@ -30,3 +30,6 @@ Root kerak emas.
 - Ilova kursor atrofidagi matnni bermasa, kursor ko'chganini tekshirib bo'lmaydi.
 - Qo'lda sinov GNOME Wayland'da qilingan. KDE va boshqa muhitlar sinalmagan.
 - Chrome/Electron uchun maxsus sozlash qayd etilmagan.
+
+## Muallif
+Ibragimov Kuvonchbek · [GitHub](https://github.com/IbragimovQuvonchbek) · [Telegram](https://t.me/IbragimovQuvonchbek)
