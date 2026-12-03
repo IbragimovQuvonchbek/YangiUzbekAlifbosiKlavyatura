@@ -15,3 +15,6 @@
 
 ## Ma'lum cheklov
 Tab ushlanib, almashtirish bajarilmasa, o'sha Tab yo'qolishi mumkin (sinovda kuzatiladi).
+
+Foydalanuvchi natijasi (2026-12-03): "ishladi" (Tab almashtiradi). Ilova bo'yicha
+tafsilot yozib olinmagan. Kuzatilgan: til o'z-o'zidan ENG ga qaytadi.
