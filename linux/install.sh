@@ -3,9 +3,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 . linux/ui.sh
+. linux/gnome.sh
 BIN=/usr/local/libexec/ibus-engine-uzbek-new
 XML=/usr/share/ibus/component/uzbek-new.xml
-SCHEMA=org.gnome.desktop.input-sources
 
 banner "O'rnatish"
 
@@ -44,15 +44,12 @@ fi
 
 step 3/3 "Kiritish manbasini qo'shish"
 added=no
-if ! command -v gsettings >/dev/null || ! echo "${XDG_CURRENT_DESKTOP:-}" | grep -q GNOME; then
+if ! is_gnome; then
     warn "GNOME topilmadi. ibus-setup orqali 'O'zbek (yangi)' ni qo'lda qo'shing."
 else
     info "Mavjud manbalaringiz o'zgarmaydi."
     if ask "'O'zbek (yangi)' qo'shilsinmi?"; then
-        old=$(gsettings get $SCHEMA sources)
-        layout=$(localectl status 2>/dev/null | sed -n 's/.*X11 Layout: *\([^,]*\).*/\1/p')
-        new=$(python3 -I linux/sources.py add "$old" "${layout:-us}")
-        gsettings set $SCHEMA sources "$new"
+        change_sources add linux/sources.py
         ok "Qo'shildi"
         added=yes
     else

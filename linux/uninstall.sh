@@ -3,9 +3,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 . linux/ui.sh
+. linux/gnome.sh
 BIN=/usr/local/libexec/ibus-engine-uzbek-new
 XML=/usr/share/ibus/component/uzbek-new.xml
-SCHEMA=org.gnome.desktop.input-sources
 
 banner "O'chirish"
 
@@ -15,13 +15,11 @@ if [ "$(id -u)" = 0 ]; then
 fi
 
 step 1/2 "Kiritish manbasini olib tashlash"
-if ! command -v gsettings >/dev/null || ! echo "${XDG_CURRENT_DESKTOP:-}" | grep -q GNOME; then
+if ! is_gnome; then
     warn "GNOME topilmadi. Manbani qo'lda olib tashlang."
 elif ask "'O'zbek (yangi)' ro'yxatdan olib tashlansinmi?"; then
     # Bu qadam xato bersa ham, fayllarni o'chirish davom etadi.
-    if old=$(gsettings get $SCHEMA sources) &&
-        new=$(python3 -I linux/sources.py remove "$old") &&
-        gsettings set $SCHEMA sources "$new"; then
+    if change_sources remove linux/sources.py; then
         ok "Olib tashlandi"
     else
         warn "O'zgartirib bo'lmadi: sozlamalardan qo'lda olib tashlang."

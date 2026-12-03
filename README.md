@@ -7,6 +7,19 @@ Kursorni `o`, `g`, `s`, `c` yoniga qaytarib `'` yoki `h` yozsangiz ham taklif ch
 Parol, PIN va terminal maydonlarida (ilova maydon turini bildirsa) o'chiq.
 Yozilgan matn saqlanmaydi va hech qayerga yuborilmaydi.
 
+## Paketdan o'rnatish (Debian, Ubuntu, Kali, amd64)
+
+    sudo apt install ./uzbek-new_0.1.0_amd64.deb
+    uzbek-new-setup                # sudo'siz
+
+O'chirish:
+
+    uzbek-new-setup --remove
+    sudo apt remove uzbek-new
+
+Paket Kali'da yig'ilgan; boshqa distributivlarda hali sinalmagan.
+Paketni o'zingiz yig'ish: `./scripts/package-deb.sh` (avval `setup-deps.sh`).
+
 ## Yig'ish
 Debian asosidagi tizim (Kali'da sinalgan), `g++`, `python3-venv`, IBus kerak.
 Root kerak emas.
