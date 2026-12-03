@@ -13,6 +13,12 @@ target_link_libraries(test_uzcore uzcore)
 target_compile_options(test_uzcore PRIVATE -UNDEBUG)
 add_test(NAME uzcore COMMAND test_uzcore)
 
+if(WIN32)
+    add_compile_definitions(_WIN32_WINNT=0x0601 WINVER=0x0601 UNICODE _UNICODE)
+    add_subdirectory(windows)
+    return()
+endif()
+
 # Linux IBus moduli. Sarlavhalar scripts/setup-deps.sh bilan .deps/ ga tayyorlanadi;
 # kutubxonalar tizimda o'rnatilganlari.
 set(DEPS ${CMAKE_SOURCE_DIR}/.deps/root/usr)

@@ -7,6 +7,7 @@ from gi.repository import IBus, GLib  # noqa: E402
 IBus.init()
 bus = IBus.Bus()
 TAB = IBus.KEY_Tab
+ACCEPT = "RSHIFT"  # o'ng Shift'ni bosib qo'yib yuborish
 BASE = IBus.Capabilite.FOCUS | IBus.Capabilite.AUXILIARY_TEXT
 SURROUNDING = BASE | IBus.Capabilite.SURROUNDING_TEXT
 
@@ -18,7 +19,7 @@ def pump():
 
 
 def run(keys, cap=BASE, purpose=None, surround=None, state=None):
-    """Kalitlarni yuboradi; (Tab ushlandimi, yozilgan matn, taklif chiqdimi) qaytaradi."""
+    """Kalitlarni yuboradi; (oxirgi tugma ushlandimi, yozilgan matn, taklif chiqdimi) qaytaradi."""
     ctx = bus.create_input_context("uz-test")
     commits, offers = [], []
     ctx.connect("commit-text", lambda c, t: commits.append(t.get_text()))
@@ -43,9 +44,15 @@ def run(keys, cap=BASE, purpose=None, surround=None, state=None):
             ctx.set_surrounding_text(IBus.Text.new_from_string(key[0]), key[1], key[1])
             pump()
             continue
-        if key == TAB and surround is not None:
+        if key == ACCEPT and surround is not None:
             ctx.set_surrounding_text(IBus.Text.new_from_string(surround[0]), *surround[1:])
             pump()
+        if key == ACCEPT:
+            handled = ctx.process_key_event(IBus.KEY_Shift_R, 54, 0)
+            ctx.process_key_event(IBus.KEY_Shift_R, 54,
+                                  IBus.ModifierType.SHIFT_MASK | IBus.ModifierType.RELEASE_MASK)
+            pump()
+            continue
         value = key if isinstance(key, int) else IBus.unicode_to_keyval(key)
         handled = ctx.process_key_event(value, 0, (state or {}).get(key, 0))
         pump()
@@ -54,19 +61,20 @@ def run(keys, cap=BASE, purpose=None, surround=None, state=None):
     return handled, "".join(commits), any(offers)
 
 
-SH = ["s", "h", TAB]
-assert run(SH) == (True, "ş", True), "surrounding text'siz almashtirish"
-assert run(["o", "'", TAB]) == (True, "ö", True), "apostrofli juftlik"
-assert run(SH, purpose=IBus.InputPurpose.PASSWORD) == (False, "", False), "parol maydoni"
+SH = ["s", "h", ACCEPT]
+assert run(SH) == (False, "ş", True), "surrounding text'siz almashtirish"
+assert run(["o", "'", ACCEPT]) == (False, "ö", True), "apostrofli juftlik"
+assert run(["s", "h", TAB]) == (False, "", True), "Tab odatdagidek"
+PASSWORD = IBus.InputPurpose.PASSWORD
+assert run(SH, purpose=PASSWORD) == (False, "", False), "parol maydoni"
 assert run(SH, purpose=IBus.InputPurpose.TERMINAL) == (False, "", False), "terminal"
-assert run(SH, cap=SURROUNDING, surround=("ash", 3, 3)) == (True, "ş", True), "matn mos"
+assert run(SH, cap=SURROUNDING, surround=("ash", 3, 3)) == (False, "ş", True), "matn mos"
 assert run(SH, cap=SURROUNDING, surround=("ashxyz", 6, 6)) == (False, "", True), "kursor ko'chgan"
 assert run(SH, cap=SURROUNDING, surround=("ash", 3, 0)) == (False, "", True), "matn belgilangan"
-assert run(["s", "h", "a", TAB]) == (False, "", True), "yozishda davom etilgan"
-PASSWORD = IBus.InputPurpose.PASSWORD
+assert run(["s", "h", "a", ACCEPT]) == (False, "", True), "yozishda davom etilgan"
 assert run(["REFOCUS"] + SH, purpose=PASSWORD) == (False, "", False), "parol: fokus qaytgach"
 assert run(SH, state={"s": IBus.ModifierType.MOD4_MASK}) == (False, "", False), "Super+s"
-assert run([("o", 1), "'", ("o'", 2), TAB], cap=SURROUNDING) == (True, "ö", True), "o yoniga qaytib"
-assert run([("push wash", 8), "s", ("push washs", 9), "h", ("push wash", 4), TAB],
+assert run([("o", 1), "'", ("o'", 2), ACCEPT], cap=SURROUNDING) == (False, "ö", True), "o yoniga qaytib"
+assert run([("push wash", 8), "s", ("push washs", 9), "h", ("push wash", 4), ACCEPT],
            cap=SURROUNDING) == (False, "", True), "boshqa joydagi bir xil juftlik"
 print("engine testlari o'tdi")

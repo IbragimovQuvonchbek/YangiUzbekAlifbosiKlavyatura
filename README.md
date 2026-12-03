@@ -3,13 +3,13 @@
 `o'`, `g'`, `sh`, `ch` yozilganda `ö`, `ğ`, `ş`, `ç` taklif qilinadi.
 Kursorni `o`, `g`, `s`, `c` yoniga qaytarib `'` yoki `h` yozsangiz ham taklif chiqadi
 (ilova kursor atrofidagi matnni bersa).
-**Tab** almashtiradi, **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
+**o'ng Shift**ni bir bosib qo'yib yuborsangiz almashadi (Tab odatdagidek ishlaydi), **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
 Parol, PIN va terminal maydonlarida (ilova maydon turini bildirsa) o'chiq.
 Yozilgan matn saqlanmaydi va hech qayerga yuborilmaydi.
 
 ## Paketdan o'rnatish (Debian, Ubuntu, Kali, amd64)
 
-    sudo apt install ./uzbek-new_0.1.0_amd64.deb
+    sudo apt install ./uzbek-new_0.2.0_amd64.deb
     uzbek-new-setup                # sudo'siz
 
 O'chirish:
@@ -43,6 +43,14 @@ Root kerak emas.
 - Ilova kursor atrofidagi matnni bermasa, kursor ko'chganini tekshirib bo'lmaydi.
 - Qo'lda sinov GNOME Wayland'da qilingan. KDE va boshqa muhitlar sinalmagan.
 - Chrome/Electron uchun maxsus sozlash qayd etilmagan.
+
+## Windows (sinov bosqichida)
+`uzbek-new-setup-0.2.0.exe` ni ishga tushiring. "Asosiy til qilib o'rnatish" belgisini
+xohishingizga qarab qo'ying; tugagach kompyuter qayta yoqiladi. O'chirish:
+"Programs and Features". Imzosiz, shuning uchun Windows ogohlantiradi. Microsoft Store
+ilovalari va Start qidiruvida ishlamaydi. Windows 10 da sinalmoqda; 7, 8, 8.1, 11 sinalmagan.
+
+Yig'ish (Linuxda; MinGW va NSIS kerak): `./scripts/build-windows.sh`.
 
 ## Muallif
 Ibragimov Kuvonchbek · [GitHub](https://github.com/IbragimovQuvonchbek) · [Telegram](https://t.me/IbragimovQuvonchbek)

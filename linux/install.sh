@@ -62,7 +62,7 @@ line "$GREEN"
 printf '%s\n' "   $B${GREEN}O'rnatish tugadi$R"
 if [ $added = yes ]; then
     printf '%s\n' "   $B Super + Space $R bilan 'O'zbek (yangi)' ni tanlang."
-    printf '%s\n' "   Keyin ${B}sh$R yozib ${B}Tab$R bosing → ${B}${CYAN}ş$R"
+    printf '%s\n' "   Keyin ${B}sh$R yozib ${B}o'ng Shift$R bosing → ${B}${CYAN}ş$R"
     info "Ro'yxatda ko'rinmasa, tizimdan chiqib qayta kiring."
 fi
 line "$GREEN"

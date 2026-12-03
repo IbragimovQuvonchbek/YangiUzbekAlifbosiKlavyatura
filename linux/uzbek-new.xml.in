@@ -3,7 +3,7 @@
   <name>org.freedesktop.IBus.UzbekNew</name>
   <description>Yangi o'zbek harflari</description>
   <exec>@BIN@ --ibus</exec>
-  <version>0.1</version>
+  <version>0.2</version>
   <homepage>https://github.com/IbragimovQuvonchbek</homepage>
   <author>Ibragimov Kuvonchbek</author>
   <license>MIT</license>

@@ -4,6 +4,13 @@ Sana: 2026-12-03. Holati: tasdiqlangan (2026-12-03).
 Asosiy hujjat: `2026-12-03-uzbek-input-method-design.md`. Xatti-harakat qoidalari
 o'sha yerdagidek, bu hujjat faqat Windows'ga xos narsalarni yozadi.
 
+<<<<<<< HEAD
+=======
+**O'zgarish (2026-12-03):** qabul qilish tugmasi Tab emas, **o'ng Shift** (yakka bosib,
+yarim soniya ichida qo'yib yuborish). Tab odatdagidek ishlaydi. Quyida "Tab" deyilgan
+joylar shu qoida bilan o'qiladi.
+
+>>>>>>> feat/windows-tsf
 ## Maqsad
 Linuxdagi xatti-harakat Windows 7, 8, 8.1, 10 va 11 da: `o' g' sh ch` yozilganda
 `ö ğ ş ç` taklif qilinadi, Tab almashtiradi, Esc yopadi. Harf yoniga qaytib

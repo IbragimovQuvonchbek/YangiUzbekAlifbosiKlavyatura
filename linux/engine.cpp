@@ -24,7 +24,6 @@ static const guint kCommandMask =
 static const guint kBackspaceKeycode = 14;
 
 static uz_key_kind classify(guint keyval, gunichar c) {
-    if (keyval == IBUS_KEY_Tab) return UZ_KEY_TAB;
     if (keyval == IBUS_KEY_Escape) return UZ_KEY_ESCAPE;
     if (keyval == IBUS_KEY_BackSpace) return UZ_KEY_BACKSPACE;
     if ((keyval >= IBUS_KEY_Shift_L && keyval <= IBUS_KEY_Hyper_R) ||
@@ -37,7 +36,7 @@ static uz_key_kind classify(guint keyval, gunichar c) {
 static void show(IBusEngine *engine, gunichar replacement) {
     gchar letter[8] = {0};
     g_unichar_to_utf8(replacement, letter);
-    gchar *label = g_strdup_printf("%s   ⇥ Tab", letter);
+    gchar *label = g_strdup_printf("%s   ⇧ o'ng Shift", letter);
     ibus_engine_update_auxiliary_text(engine, ibus_text_new_from_string(label), TRUE);
     g_free(label);
 }
@@ -96,10 +95,31 @@ static bool safe_to_replace(IBusEngine *engine, const uint32_t typed[2]) {
            uz_text_matches(s.chars, s.cursor, typed);
 }
 
+// Almashtirishdan oldin tekshiradi. false: almashtirilmadi.
+static bool apply_checked(IBusEngine *engine, const uz_result &r) {
+    if (r.action == UZ_REPLACE && !safe_to_replace(engine, r.typed)) {
+        g_message("replace: skipped");
+        ibus_engine_hide_auxiliary_text(engine);
+        return false;
+    }
+    apply(engine, r);
+    return true;
+}
+
 static gboolean process_key_event(IBusEngine *engine, guint keyval, guint, guint state) {
-    if (state & IBUS_RELEASE_MASK) return FALSE;
     UzEngine *self = UZ_ENGINE(engine);
     if (!uz_enabled_for_purpose(self->purpose)) return FALSE;
+    const bool release = (state & IBUS_RELEASE_MASK) != 0;
+    // O'ng Shift hech qachon ushlanmaydi, ilovalar uni odatdagidek ko'radi.
+    if (keyval == IBUS_KEY_Shift_R && !(state & kCommandMask)) {
+        const guint64 now = g_get_monotonic_time() / 1000;
+        if (release)
+            apply_checked(engine, uz_session_accept_up(self->session, now));
+        else
+            uz_session_accept_down(self->session, now);
+        return FALSE;
+    }
+    if (release) return FALSE;
     const gunichar c = ibus_keyval_to_unicode(keyval);
     const uz_key_kind kind = classify(keyval, c);
 
@@ -116,12 +136,7 @@ static gboolean process_key_event(IBusEngine *engine, guint keyval, guint, guint
         uz_session_key(self->session, kind, c, (state & kCommandMask) != 0);
     // Bu paytda yangi belgi hali ilovaga yetib bormagan, shuning uchun +1.
     if (r.action == UZ_SHOW) self->expected_cursor = cursor < 0 ? -1 : cursor + 1;
-    if (r.action == UZ_REPLACE && !safe_to_replace(engine, r.typed)) {
-        g_message("replace: skipped");
-        ibus_engine_hide_auxiliary_text(engine);
-        return FALSE;
-    }
-    apply(engine, r);
+    apply_checked(engine, r);
     return r.consumed ? TRUE : FALSE;
 }
 

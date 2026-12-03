@@ -2,7 +2,7 @@
 # build/uzbek-new_<versiya>_<arxitektura>.deb paketini yig'adi. Root kerak emas.
 set -eu
 cd "$(dirname "$0")/.."
-VERSION=0.1.0
+VERSION=0.2.0
 ARCH=$(dpkg --print-architecture)
 ./scripts/build.sh
 [ -x build/ibus-engine-uzbek-new ] || { echo "Avval ./scripts/setup-deps.sh"; exit 1; }
@@ -31,7 +31,7 @@ Homepage: https://github.com/IbragimovQuvonchbek/YangiUzbekAlifbosiKlavyatura
 Depends: ibus, libibus-1.0-5, libglib2.0-0t64 | libglib2.0-0, libc6 (>= 2.34), libstdc++6 (>= 12), python3 (>= 3.9)
 Installed-Size: $(du -sk "$ROOT/usr" | cut -f1)
 Description: Yangi o'zbek harflari uchun kiritish usuli
- o', g', sh, ch yozilganda yangi harflarni taklif qiladi, Tab almashtiradi.
+ o', g', sh, ch yozilganda yangi harflarni taklif qiladi, o'ng Shift almashtiradi.
 CONTROL
 cat >"$ROOT/DEBIAN/postinst" <<'POSTINST'
 #!/bin/sh

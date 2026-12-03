@@ -37,11 +37,17 @@ struct uz_session {
     uint32_t before = 0;  // ilova aytgan, kursor oldidagi belgi
     bool offered = false;
     uint32_t typed[2] = {0, 0};
+    bool holding = false;  // o'ng Shift bosib turilibdi
+    bool armed = false;    // u taklif ochiq paytda, yakka bosilgan
+    uint64_t pressed_at = 0;
+
+    void release_accept() { holding = armed = false; }
 
     void clear() {
         history.clear();
         before = 0;
         offered = false;
+        release_accept();
     }
 
     // Oxirgi ikki belgi juftlik bo'lsa, taklifni ochadi.
@@ -64,6 +70,8 @@ uz_session *uz_session_new(void) { return new uz_session(); }
 
 void uz_session_free(uz_session *s) { delete s; }
 
+int uz_session_pending(const uz_session *s) { return s->offered; }
+
 uz_result uz_session_reset(uz_session *s) {
     uz_result r = {};
     if (s->offered) r.action = UZ_HIDE;
@@ -73,7 +81,24 @@ uz_result uz_session_reset(uz_session *s) {
 
 void uz_session_set_before(uz_session *s, uint32_t codepoint) { s->before = codepoint; }
 
+void uz_session_accept_down(uz_session *s, uint64_t time_ms) {
+    if (s->holding) return;  // avtotakror
+    s->holding = true;
+    s->armed = s->offered;
+    s->pressed_at = time_ms;
+}
+
+uz_result uz_session_accept_up(uz_session *s, uint64_t time_ms) {
+    const bool tapped = s->armed && s->offered && time_ms - s->pressed_at <= 500;
+    s->release_accept();
+    if (!tapped) return {};
+    const uz_result r = s->suggestion(UZ_REPLACE);
+    s->clear();
+    return r;
+}
+
 uz_result uz_session_key(uz_session *s, uz_key_kind kind, uint32_t codepoint, int command_modifier) {
+    s->release_accept();  // boshqa tugma bosildi: Shift oddiy Shift sifatida ishlatilyapti
     if (kind == UZ_KEY_MODIFIER) return {};
     if (command_modifier) return uz_session_reset(s);
 
@@ -94,12 +119,6 @@ uz_result uz_session_key(uz_session *s, uz_key_kind kind, uint32_t codepoint, in
             if (was_pending) r.action = UZ_HIDE;
             return r;
         }
-        case UZ_KEY_TAB:
-            if (!was_pending) break;
-            r = s->suggestion(UZ_REPLACE);
-            r.consumed = 1;
-            s->clear();
-            return r;
         case UZ_KEY_ESCAPE:
             if (!was_pending) break;
             r = uz_session_reset(s);
