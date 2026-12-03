@@ -5,6 +5,11 @@
 // Virtual-key kodi va undan chiqqan belgi bo'yicha tugma turi.
 uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch);
 
+// Konsol oynalarida modul aralashmaydi: u yerda Tab buyruqni to'ldiradi.
+bool uz_blocked_window_class(const wchar_t *name);
+// Oddiy Windows matn maydoni parol rejimidami.
+bool uz_is_password_edit(const wchar_t *class_name, long style);
+
 // TSF bitta bosish uchun OnTestKeyDown va OnKeyDown ni (ba'zan takroran yoki faqat bittasini)
 // chaqiradi. Har bosish sessiyaga aynan bir marta berilishini ta'minlaydi.
 struct UzKeyFlow {

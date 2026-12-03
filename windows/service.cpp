@@ -4,6 +4,33 @@
 
 namespace {
 
+// Parol maydoni, konsol yoki klaviatura o'chirilgan joyda modul aralashmaydi.
+bool blocked(ITfContext *context, TfClientId client) {
+    const HWND focus = GetFocus();
+    wchar_t name[128] = {};
+    if (focus && GetClassNameW(focus, name, 127) &&
+        (uz_blocked_window_class(name) ||
+         uz_is_password_edit(name, GetWindowLongW(focus, GWL_STYLE))))
+        return true;
+    wchar_t top[128] = {};
+    if (GetClassNameW(GetForegroundWindow(), top, 127) && uz_blocked_window_class(top)) return true;
+
+    ITfCompartmentMgr *manager = nullptr;
+    bool disabled = false;
+    if (SUCCEEDED(context->QueryInterface(IID_ITfCompartmentMgr, (void **)&manager))) {
+        ITfCompartment *compartment = nullptr;
+        if (SUCCEEDED(manager->GetCompartment(GUID_COMPARTMENT_KEYBOARD_DISABLED, &compartment))) {
+            VARIANT value;
+            VariantInit(&value);
+            disabled = compartment->GetValue(&value) == S_OK && value.vt == VT_I4 && value.lVal;
+            VariantClear(&value);
+            compartment->Release();
+        }
+        manager->Release();
+    }
+    return disabled || uz_has_password_scope(context, client);
+}
+
 class Service final : public ITfTextInputProcessor,
                 public ITfKeyEventSink,
                 public ITfThreadMgrEventSink {
@@ -115,6 +142,7 @@ private:
     void reset() {
         uz_session_reset(session_);
         flow_.up();
+        popup_.hide();
     }
 
     // Begona jarayon ichidamiz: istisno tashqariga chiqmasin, xatoda tugma o'tib ketsin.
@@ -133,6 +161,11 @@ private:
             const uz_key_kind kind = uz_vk_kind(static_cast<unsigned>(vk), ch);
             const unsigned stamp = static_cast<unsigned>(info);
 
+            if (blocked(context, client_)) {
+                reset();
+                return;
+            }
+
             if (kind == UZ_KEY_CHAR && !command && !(flow_.fed && flow_.fed_stamp == stamp)) {
                 wchar_t before = 0;
                 uz_read_before(context, client_, &before);
@@ -140,11 +173,10 @@ private:
             }
 
             uz_result r = {};
-            if (!down) {
-                *eaten = flow_.test(kind, ch, command, stamp, &r);
-                return;
-            }
-            *eaten = flow_.down(kind, ch, command, stamp, &r);
+            *eaten = down ? flow_.down(kind, ch, command, stamp, &r)
+                          : flow_.test(kind, ch, command, stamp, &r);
+            if (r.action == UZ_SHOW) popup_.show(context, client_, r.replacement);
+            if (r.action == UZ_HIDE || r.action == UZ_REPLACE) popup_.hide();
             if (r.action == UZ_REPLACE &&
                 !uz_replace(context, client_, r.typed, r.replacement))
                 *eaten = FALSE;
@@ -159,6 +191,7 @@ private:
     DWORD cookie_ = TF_INVALID_COOKIE;
     uz_session *session_;
     UzKeyFlow flow_;
+    UzPopup popup_;
 };
 
 }  // namespace

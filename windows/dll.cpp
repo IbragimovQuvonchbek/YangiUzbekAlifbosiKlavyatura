@@ -39,8 +39,10 @@ Factory g_factory;
 
 }  // namespace
 
-extern "C" BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
+extern "C" BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID reserved) {
     if (reason == DLL_PROCESS_ATTACH) g_module = module;
+    // Faqat DLL bo'shatilganda (jarayon yopilayotganda emas).
+    if (reason == DLL_PROCESS_DETACH && !reserved) uz_popup_unregister();
     return TRUE;
 }
 

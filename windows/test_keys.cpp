@@ -3,6 +3,14 @@
 #include "keys.h"
 
 int main() {
+    assert(uz_blocked_window_class(L"ConsoleWindowClass"));
+    assert(uz_blocked_window_class(L"CASCADIA_HOSTING_WINDOW_CLASS"));
+    assert(!uz_blocked_window_class(L"Notepad"));
+    assert(uz_is_password_edit(L"Edit", ES_PASSWORD));
+    assert(uz_is_password_edit(L"WindowsForms10.EDIT.app.0", ES_PASSWORD));
+    assert(!uz_is_password_edit(L"Edit", 0));
+    assert(!uz_is_password_edit(L"Button", ES_PASSWORD));  // boshqa turda bit ma'nosi boshqa
+
     assert(uz_vk_kind(VK_TAB, L'\t') == UZ_KEY_TAB);
     assert(uz_vk_kind(VK_ESCAPE, 27) == UZ_KEY_ESCAPE);
     assert(uz_vk_kind(VK_BACK, 8) == UZ_KEY_BACKSPACE);

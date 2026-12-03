@@ -1,5 +1,14 @@
 #include <new>
+#include <inputscope.h>
 #include "service.h"
+
+namespace {
+// MinGW kutubxonalarida yo'q bo'lishi mumkin, shuning uchun shu yerda.
+const GUID kPropInputScope = {0x1713dd5a, 0x68e7, 0x4a5b,
+                              {0x9a, 0xf6, 0x59, 0x2a, 0x59, 0x5c, 0x77, 0x8d}};
+const GUID kIidInputScope = {0xfde1eaee, 0x6924, 0x4cdf,
+                             {0x91, 0xe7, 0xda, 0x38, 0xcf, 0xf5, 0x55, 0x9d}};
+}  // namespace
 
 namespace {
 
@@ -110,7 +119,75 @@ struct ReplaceJob : Job {
     }
 };
 
+// Maydon o'zini parol deb e'lon qilganmi (InputScope).
+struct ScopeJob : Job {
+    bool password = false;
+    bool run(ITfContext *context, TfEditCookie cookie) override {
+        TF_SELECTION selection = {};
+        ULONG fetched = 0;
+        if (FAILED(context->GetSelection(cookie, TF_DEFAULT_SELECTION, 1, &selection, &fetched)) ||
+            fetched != 1)
+            return false;
+        ITfReadOnlyProperty *property = nullptr;
+        if (SUCCEEDED(context->GetAppProperty(kPropInputScope, &property))) {
+            VARIANT value;
+            VariantInit(&value);
+            if (SUCCEEDED(property->GetValue(cookie, selection.range, &value)) &&
+                value.vt == VT_UNKNOWN && value.punkVal) {
+                ITfInputScope *scope = nullptr;
+                if (SUCCEEDED(value.punkVal->QueryInterface(kIidInputScope, (void **)&scope))) {
+                    InputScope *list = nullptr;
+                    UINT count = 0;
+                    if (SUCCEEDED(scope->GetInputScopes(&list, &count))) {
+                        for (UINT i = 0; i < count; i++)
+                            if (static_cast<int>(list[i]) == 31) password = true;  // IS_PASSWORD
+                        CoTaskMemFree(list);
+                    }
+                    scope->Release();
+                }
+            }
+            VariantClear(&value);
+            property->Release();
+        }
+        selection.range->Release();
+        return true;
+    }
+};
+
+struct CaretJob : Job {
+    RECT rect = {};
+    bool run(ITfContext *context, TfEditCookie cookie) override {
+        TF_SELECTION selection = {};
+        ULONG fetched = 0;
+        if (FAILED(context->GetSelection(cookie, TF_DEFAULT_SELECTION, 1, &selection, &fetched)) ||
+            fetched != 1)
+            return false;
+        bool ok = false;
+        ITfContextView *view = nullptr;
+        if (SUCCEEDED(context->GetActiveView(&view))) {
+            BOOL clipped = FALSE;
+            ok = view->GetTextExt(cookie, selection.range, &rect, &clipped) == S_OK &&
+                 rect.bottom > rect.top;
+            view->Release();
+        }
+        selection.range->Release();
+        return ok;
+    }
+};
+
 }  // namespace
+
+bool uz_has_password_scope(ITfContext *context, TfClientId client) {
+    ScopeJob job;
+    return run_sync(context, client, TF_ES_READ, job) && job.password;
+}
+
+bool uz_caret_rect(ITfContext *context, TfClientId client, RECT *out) {
+    CaretJob job;
+    if (!run_sync(context, client, TF_ES_READ, job)) return false;
+    *out = job.rect;
+    return true;
+}
 
 bool uz_read_before(ITfContext *context, TfClientId client, wchar_t *out) {
     ReadJob job;

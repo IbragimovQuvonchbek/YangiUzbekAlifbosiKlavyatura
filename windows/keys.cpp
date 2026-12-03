@@ -1,4 +1,6 @@
 #include <windows.h>
+#include <wchar.h>
+#include <wctype.h>
 #include "keys.h"
 
 uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch) {
@@ -33,4 +35,14 @@ bool UzKeyFlow::down(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz
     fed = true;
     fed_stamp = stamp;
     return out->consumed != 0;
+}
+
+bool uz_blocked_window_class(const wchar_t *name) {
+    return !wcscmp(name, L"ConsoleWindowClass") || !wcscmp(name, L"CASCADIA_HOSTING_WINDOW_CLASS");
+}
+
+bool uz_is_password_edit(const wchar_t *class_name, long style) {
+    wchar_t upper[128] = {};
+    for (int i = 0; i < 127 && class_name[i]; i++) upper[i] = towupper(class_name[i]);
+    return wcsstr(upper, L"EDIT") && (style & ES_PASSWORD);
 }
