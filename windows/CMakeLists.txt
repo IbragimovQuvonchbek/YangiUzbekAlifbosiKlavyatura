@@ -3,7 +3,7 @@ add_executable(test_keys test_keys.cpp keys.cpp)
 target_link_libraries(test_keys uzcore)
 target_compile_options(test_keys PRIVATE -UNDEBUG)
 
-add_library(uzbek-new SHARED dll.cpp register.cpp service.cpp text.cpp popup.cpp diag.cpp keys.cpp uzbek-new.def)
+add_library(uzbek-new SHARED dll.cpp register.cpp service.cpp text.cpp popup.cpp paint.cpp diag.cpp keys.cpp uzbek-new.def)
 option(UZ_DIAG "Tashxis logi (matnsiz)" OFF)
 if(UZ_DIAG)
     target_compile_definitions(uzbek-new PRIVATE UZ_DIAG)
