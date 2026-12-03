@@ -6,7 +6,7 @@ copy /y "%~dp0x64\uzbek-new.dll" "%DIR%\x64\"
 copy /y "%~dp0x86\uzbek-new.dll" "%DIR%\x86\"
 "%SystemRoot%\System32\regsvr32.exe" /s "%DIR%\x64\uzbek-new.dll" || echo XATO: 64 bit ro'yxatga olinmadi
 "%SystemRoot%\SysWOW64\regsvr32.exe" /s "%DIR%\x86\uzbek-new.dll" || echo XATO: 32 bit ro'yxatga olinmadi
-powershell -NoProfile -Command "$l = Get-WinUserLanguageList; if (-not ($l | Where-Object LanguageTag -eq 'uz-Latn-UZ')) { $l.Add('uz-Latn-UZ') }; $u = $l | Where-Object LanguageTag -eq 'uz-Latn-UZ'; $u.InputMethodTips.Clear(); $u.InputMethodTips.Add('0443:{EB872D18-CAD9-4047-A0B5-68DE19B93E80}{0594106B-E027-4119-8A68-355A870EB745}'); Set-WinUserLanguageList $l -Force"
+powershell -NoProfile -Command "$l = Get-WinUserLanguageList; if (-not ($l | Where-Object LanguageTag -like 'uz-Latn*')) { $l.Add('uz-Latn-UZ') }; $u = $l | Where-Object LanguageTag -like 'uz-Latn*'; $u.InputMethodTips.Clear(); $u.InputMethodTips.Add('0443:{EB872D18-CAD9-4047-A0B5-68DE19B93E80}{0594106B-E027-4119-8A68-355A870EB745}'); Set-WinUserLanguageList $l -Force"
 echo.
 echo Til o'z-o'zidan ENG ga qaytmasligi uchun "O'zbek (yangi)" asosiy qilinishi mumkin.
 set ANSWER=y
