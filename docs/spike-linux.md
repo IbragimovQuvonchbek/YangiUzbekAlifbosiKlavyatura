@@ -13,10 +13,7 @@ Beqarorlik: ketma-ket sinovlarda ba'zi urinishlarda taklif chiqmadi. Logda o'sha
 paytda `focus_in`/`focus_out` almashib turgan (ish stolidagi oyna bilan sinov
 konteksti navbatlashgan). Sabab shu deb taxmin qilinadi, isbotlanmagan.
 
-## Qo'lda sinov
-| Ilova | surrounding text | Almashtirish to'g'rimi | Oyna qayerda | Izoh |
-|---|---|---|---|---|
-| Matn muharriri | | | | |
-| Telegram | | | | |
-| Brauzer maydoni | | | | |
-| LibreOffice | | | | |
+## Qo'lda sinov (foydalanuvchi, 2026-12-03)
+`sh` + taklif ishladi. Telegram, brauzer maydoni va LibreOffice sinovi so'ralganda
+javob: "hammasida ishladi". Ilova bo'yicha tafsilot (surrounding text, oyna joyi)
+yozib olinmagan. Almashtirish usuli o'zgartirilmaydi.
