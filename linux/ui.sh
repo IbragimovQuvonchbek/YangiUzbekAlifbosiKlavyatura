@@ -29,9 +29,10 @@ ok()   { printf '        %s %s\n' "$GREEN✔$R" "$1"; }
 warn() { printf '        %s %s\n' "$YELLOW!$R" "$1"; }
 fail() { printf '        %s %s\n' "$RED✘$R" "$1"; }
 
-ask() { # faqat "ha" rozilik hisoblanadi
-    printf '        %s %s ' "$YELLOW?$R" "$1 $DIM[ha/yo'q]$R"
+ask() { # h = ha, y = yo'q; boshqa har qanday javob ham yo'q hisoblanadi
+    printf '        %s %s ' "$YELLOW?$R" "$1 $DIM[h/y]$R"
     read -r answer || answer=
     [ -t 0 ] || printf '\n'
-    [ "$answer" = ha ]
+    case $answer in h | H | ha | Ha) return 0 ;; esac
+    return 1
 }
