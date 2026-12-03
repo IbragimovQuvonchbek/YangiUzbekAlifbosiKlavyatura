@@ -5,6 +5,23 @@
 
 namespace {
 
+// Masshtabni bilmaydigan ilovada Windows oynani cho'zib xiralashtiradi. Windows 10 1607+
+// da oyna o'zini DPI'dan xabardor deb yaratadi; eski tizimlarda hech narsa o'zgarmaydi.
+struct SharpScope {
+    typedef HANDLE(WINAPI *Setter)(HANDLE);
+    Setter set = nullptr;
+    HANDLE previous = nullptr;
+    SharpScope() {
+        const FARPROC found = GetProcAddress(GetModuleHandleW(L"user32.dll"),
+                                             "SetThreadDpiAwarenessContext");
+        set = reinterpret_cast<Setter>(reinterpret_cast<void *>(found));
+        if (set) previous = set(reinterpret_cast<HANDLE>(static_cast<LONG_PTR>(-2)));
+    }
+    ~SharpScope() {
+        if (set && previous) set(previous);
+    }
+};
+
 const wchar_t kClass[] = L"UzbekNewSuggestion";
 double screen_scale() {
     HDC screen = GetDC(nullptr);
@@ -17,6 +34,7 @@ LRESULT CALLBACK popup_proc(HWND window, UINT message, WPARAM wparam, LPARAM lpa
     if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
     if (message != WM_PAINT) return DefWindowProcW(window, message, wparam, lparam);
 
+    const SharpScope sharp;
     PAINTSTRUCT paint;
     HDC dc = BeginPaint(window, &paint);
     wchar_t text[2] = {};
@@ -77,6 +95,7 @@ POINT place(ITfContext *context, TfClientId client, SIZE size) {
 }  // namespace
 
 void UzPopup::show(ITfContext *context, TfClientId client, uint32_t replacement) {
+    const SharpScope sharp;
     const double scale = screen_scale();
     const SIZE size = uz_popup_size(scale);
     if (!window_ || !IsWindow(window_)) {
@@ -88,10 +107,6 @@ void UzPopup::show(ITfContext *context, TfClientId client, uint32_t replacement)
             UZ_LOG("popup: create failed err=%lu", GetLastError());
             return;
         }
-        // Burchaklarni yumaloqlash; region oynaga o'tadi, o'chirilmaydi.
-        const int radius = static_cast<int>(14 * scale);
-        SetWindowRgn(window_, CreateRoundRectRgn(0, 0, size.cx + 1, size.cy + 1, radius, radius),
-                     FALSE);
     }
     const wchar_t text[2] = {static_cast<wchar_t>(replacement), 0};
     SetWindowTextW(window_, text);

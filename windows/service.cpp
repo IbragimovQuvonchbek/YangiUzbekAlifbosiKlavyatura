@@ -241,6 +241,17 @@ private:
                 return;
             }
 
+            if (seen_clicks_ != g_clicks) {  // kursor ko'chgan: eski bufer yaroqsiz
+                seen_clicks_ = g_clicks;
+                uz_session_reset(session_);
+                popup_.hide();
+                if (kind == UZ_KEY_CHAR && !command) {
+                    wchar_t before = 0;
+                    uz_read_before(context, client_, &before);
+                    uz_session_set_before(session_, before);
+                }
+            }
+
             uz_result r = {};
             *eaten = down ? flow_.down(kind, ch, command, stamp, &r)
                           : flow_.test(kind, ch, command, stamp, &r);
@@ -264,6 +275,7 @@ private:
     UzPopup popup_;
     HHOOK mouse_ = nullptr;
     long clicks_ = 0;
+    long seen_clicks_ = 0;
 };
 
 }  // namespace

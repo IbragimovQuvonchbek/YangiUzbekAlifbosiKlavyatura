@@ -129,8 +129,22 @@ static void test_letter_before_cursor() {
     { T t; t.ch('s'); uz_session_set_before(t.s, 'a'); assert(t.ch('h').action == UZ_SHOW); }
 }
 
+// uzun so'z o'rtasiga qaytish: strelka bilan ham, sichqoncha bilan (bufer eskirgan) ham
+static void test_return_into_word() {
+    for (int by_arrow = 0; by_arrow < 2; by_arrow++) {
+        T t;
+        for (const char *c = "kgkgldlogdlgdd"; *c; c++) t.ch(*c);
+        if (by_arrow) t.k(UZ_KEY_OTHER);
+        uz_session_set_before(t.s, 'o');
+        uz_result r = t.ch('\'');
+        assert(r.action == UZ_SHOW && r.replacement == 0xF6);
+        assert(t.tap().action == UZ_REPLACE);
+    }
+}
+
 int main() {
     test_pairs();
+    test_return_into_word();
     test_right_shift_replaces_once();
     test_tab_is_ordinary();
     test_shift_used_as_shift();

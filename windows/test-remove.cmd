@@ -1,6 +1,6 @@
 @echo off
 rem Sinov modulini olib tashlaydi. Administrator sifatida ishga tushiring.
-set DIR=%ProgramFiles%\UzbekNewTest6
+set DIR=%ProgramFiles%\UzbekNewTest7
 powershell -NoProfile -Command "Set-WinDefaultInputMethodOverride"
 powershell -NoProfile -Command "$l = Get-WinUserLanguageList; $u = $l | Where-Object LanguageTag -like 'uz-Latn*'; if ($u) { [void]$l.Remove($u); Set-WinUserLanguageList $l -Force }"
 "%SystemRoot%\SysWOW64\regsvr32.exe" /s /u "%DIR%\x86\uzbek-new.dll"
