@@ -1,0 +1,56 @@
+"""Engine'ni IBus orqali tekshiradi. Faqat scripts/test-engine.sh ichidan ishga tushiriladi."""
+import gi
+
+gi.require_version("IBus", "1.0")
+from gi.repository import IBus, GLib  # noqa: E402
+
+IBus.init()
+bus = IBus.Bus()
+TAB = IBus.KEY_Tab
+BASE = IBus.Capabilite.FOCUS | IBus.Capabilite.AUXILIARY_TEXT
+SURROUNDING = BASE | IBus.Capabilite.SURROUNDING_TEXT
+
+
+def pump():
+    end = GLib.get_monotonic_time() + 300000
+    while GLib.get_monotonic_time() < end:
+        GLib.MainContext.default().iteration(False)
+
+
+def run(keys, cap=BASE, purpose=None, surround=None):
+    """Kalitlarni yuboradi; (Tab ushlandimi, yozilgan matn, taklif chiqdimi) qaytaradi."""
+    ctx = bus.create_input_context("uz-test")
+    commits, offers = [], []
+    ctx.connect("commit-text", lambda c, t: commits.append(t.get_text()))
+    ctx.connect("update-auxiliary-text", lambda c, t, v: offers.append(t.get_text()))
+    ctx.set_capabilities(cap)
+    ctx.focus_in()
+    pump()
+    assert bus.set_global_engine("uzbek-new"), "engine ochilmadi"
+    pump()
+    if purpose is not None:
+        ctx.set_content_type(purpose, 0)
+        pump()
+    handled = False
+    for key in keys:
+        if key == TAB and surround is not None:
+            ctx.set_surrounding_text(IBus.Text.new_from_string(surround[0]), *surround[1:])
+            pump()
+        value = key if isinstance(key, int) else IBus.unicode_to_keyval(key)
+        handled = ctx.process_key_event(value, 0, 0)
+        pump()
+    ctx.focus_out()
+    pump()
+    return handled, "".join(commits), any(offers)
+
+
+SH = ["s", "h", TAB]
+assert run(SH) == (True, "ş", True), "surrounding text'siz almashtirish"
+assert run(["o", "'", TAB]) == (True, "ö", True), "apostrofli juftlik"
+assert run(SH, purpose=IBus.InputPurpose.PASSWORD) == (False, "", False), "parol maydoni"
+assert run(SH, purpose=IBus.InputPurpose.TERMINAL) == (False, "", False), "terminal"
+assert run(SH, cap=SURROUNDING, surround=("ash", 3, 3)) == (True, "ş", True), "matn mos"
+assert run(SH, cap=SURROUNDING, surround=("ashxyz", 6, 6)) == (False, "", True), "kursor ko'chgan"
+assert run(SH, cap=SURROUNDING, surround=("ash", 3, 0)) == (False, "", True), "matn belgilangan"
+assert run(["s", "h", "a", TAB]) == (False, "", True), "yozishda davom etilgan"
+print("engine testlari o'tdi")

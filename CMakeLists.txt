@@ -28,6 +28,13 @@ if(EXISTS ${DEPS}/include/ibus-1.0/ibus.h)
     target_link_libraries(ibus-engine-uzbek-new uzcore
         ${SYSLIB}/libibus-1.0.so.5 ${SYSLIB}/libgio-2.0.so.0
         ${SYSLIB}/libgobject-2.0.so.0 ${SYSLIB}/libglib-2.0.so.0)
+
+    add_executable(test_policy linux/test_policy.cpp)
+    target_include_directories(test_policy SYSTEM PRIVATE
+        ${DEPS}/include/ibus-1.0 ${DEPS}/include/glib-2.0
+        ${DEPS}/lib/x86_64-linux-gnu/glib-2.0/include)
+    target_compile_options(test_policy PRIVATE -UNDEBUG)
+    add_test(NAME policy COMMAND test_policy)
 else()
     message(WARNING "IBus sarlavhalari yo'q: avval scripts/setup-deps.sh ni ishga tushiring")
 endif()

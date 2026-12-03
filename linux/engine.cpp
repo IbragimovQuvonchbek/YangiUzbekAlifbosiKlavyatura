@@ -1,4 +1,5 @@
 #include "engine.h"
+#include "policy.h"
 #include "uzcore.h"
 
 // Logga faqat hodisa nomlari yoziladi, yozilgan matn hech qachon yozilmaydi.
@@ -6,6 +7,7 @@
 struct UzEngine {
     IBusEngine parent;
     uz_session *session;
+    guint purpose;
 };
 struct UzEngineClass {
     IBusEngineClass parent;
@@ -63,11 +65,35 @@ static void apply(IBusEngine *engine, const uz_result &r) {
     }
 }
 
+// Almashtirish xavfsizmi: matn belgilanmagan va kursor oldida o'sha juftlik turibdi.
+// Ilova atrofdagi matnni bermasa, tekshirib bo'lmaydi va almashtirishga ruxsat beriladi.
+static bool safe_to_replace(IBusEngine *engine, const uint32_t typed[2]) {
+    if (!(engine->client_capabilities & IBUS_CAP_SURROUNDING_TEXT)) return true;
+    IBusText *text = nullptr;
+    guint cursor = 0, anchor = 0;
+    ibus_engine_get_surrounding_text(engine, &text, &cursor, &anchor);
+    if (!text) return true;
+    glong length = 0;
+    gunichar *chars = g_utf8_to_ucs4_fast(ibus_text_get_text(text), -1, &length);
+    bool safe = true;
+    if (length > 0)
+        safe = cursor == anchor && cursor <= static_cast<guint>(length) &&
+               uz_text_matches(chars, cursor, typed);
+    g_free(chars);
+    return safe;
+}
+
 static gboolean process_key_event(IBusEngine *engine, guint keyval, guint, guint state) {
     if (state & IBUS_RELEASE_MASK) return FALSE;
+    if (!uz_enabled_for_purpose(UZ_ENGINE(engine)->purpose)) return FALSE;
     const gunichar c = ibus_keyval_to_unicode(keyval);
     const uz_result r = uz_session_key(UZ_ENGINE(engine)->session, classify(keyval, c), c,
                                        (state & kCommandMask) != 0);
+    if (r.action == UZ_REPLACE && !safe_to_replace(engine, r.typed)) {
+        g_message("replace: skipped");
+        ibus_engine_hide_auxiliary_text(engine);
+        return FALSE;
+    }
     apply(engine, r);
     return r.consumed ? TRUE : FALSE;
 }
@@ -84,7 +110,15 @@ static void focus_in(IBusEngine *engine) {
     g_message("surrounding-text support: %s",
               (engine->client_capabilities & IBUS_CAP_SURROUNDING_TEXT) ? "yes" : "no");
 }
-static void focus_out(IBusEngine *engine) { clear(engine, "focus_out"); }
+static void focus_out(IBusEngine *engine) {
+    clear(engine, "focus_out");
+    // Keyingi maydon turini bildirmasa, eski tur saqlanib qolmasin.
+    UZ_ENGINE(engine)->purpose = IBUS_INPUT_PURPOSE_FREE_FORM;
+}
+static void set_content_type(IBusEngine *engine, guint purpose, guint) {
+    UZ_ENGINE(engine)->purpose = purpose;
+    if (!uz_enabled_for_purpose(purpose)) clear(engine, "disabled field");
+}
 static void reset(IBusEngine *engine) { clear(engine, "reset"); }
 static void enable(IBusEngine *engine) {
     clear(engine, "enable");
@@ -107,6 +141,7 @@ static void uz_engine_class_init(UzEngineClass *klass) {
     engine->reset = reset;
     engine->enable = enable;
     engine->disable = disable;
+    engine->set_content_type = set_content_type;
     IBUS_OBJECT_CLASS(klass)->destroy = destroy;
 }
 
