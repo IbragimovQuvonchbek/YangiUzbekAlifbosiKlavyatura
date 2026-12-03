@@ -1,6 +1,6 @@
 # Windows moduli: loyiha hujjati
 
-Sana: 2026-12-03. Holati: tasdiq kutilmoqda.
+Sana: 2026-12-03. Holati: tasdiqlangan (2026-12-03).
 Asosiy hujjat: `2026-12-03-uzbek-input-method-design.md`. Xatti-harakat qoidalari
 o'sha yerdagidek, bu hujjat faqat Windows'ga xos narsalarni yozadi.
 
