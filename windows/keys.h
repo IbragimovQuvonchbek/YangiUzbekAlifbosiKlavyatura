@@ -5,6 +5,9 @@
 // Virtual-key kodi va undan chiqqan belgi bo'yicha tugma turi.
 uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch);
 
+// Qabul qilish tugmasi: o'ng Shift (skan kodi lParam ichida).
+bool uz_is_right_shift(unsigned vk, long info);
+
 // Konsol oynalarida modul aralashmaydi: u yerda Tab buyruqni to'ldiradi.
 bool uz_blocked_window_class(const wchar_t *name);
 // Oddiy Windows matn maydoni parol rejimidami.
@@ -17,7 +20,7 @@ struct UzKeyFlow {
     bool fed = false;
     unsigned fed_stamp = 0;
 
-    // true: tugma ushlanadi, natija down'da olinadi
+    // true: tugma ushlanadi, natija down'da olinadi (faqat ochiq taklifdagi Esc)
     bool test(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz_result *out);
     bool down(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz_result *out);
     void up() { fed = false; }

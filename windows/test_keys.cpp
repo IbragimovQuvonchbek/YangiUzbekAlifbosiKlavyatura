@@ -11,7 +11,10 @@ int main() {
     assert(!uz_is_password_edit(L"Edit", 0));
     assert(!uz_is_password_edit(L"Button", ES_PASSWORD));  // boshqa turda bit ma'nosi boshqa
 
-    assert(uz_vk_kind(VK_TAB, L'\t') == UZ_KEY_TAB);
+    assert(uz_vk_kind(VK_TAB, L'\t') == UZ_KEY_OTHER);
+    assert(uz_is_right_shift(VK_SHIFT, 0x36 << 16));
+    assert(!uz_is_right_shift(VK_SHIFT, 0x2A << 16));  // chap Shift
+    assert(!uz_is_right_shift(VK_CONTROL, 0x36 << 16));
     assert(uz_vk_kind(VK_ESCAPE, 27) == UZ_KEY_ESCAPE);
     assert(uz_vk_kind(VK_BACK, 8) == UZ_KEY_BACKSPACE);
     assert(uz_vk_kind(VK_SHIFT, 0) == UZ_KEY_MODIFIER);
@@ -33,10 +36,10 @@ int main() {
     assert(!flow.down(UZ_KEY_CHAR, 'h', false, 2, &r) && r.action == UZ_NONE);
     flow.up();
     assert(uz_session_pending(s));
-    // Tab ushlanadi, lekin faqat down'da bajariladi
-    assert(flow.test(UZ_KEY_TAB, 0, false, 3, &r) && r.action == UZ_NONE);
+    // Esc ushlanadi, lekin faqat down'da bajariladi
+    assert(flow.test(UZ_KEY_ESCAPE, 0, false, 3, &r) && r.action == UZ_NONE);
     assert(uz_session_pending(s));
-    assert(flow.down(UZ_KEY_TAB, 0, false, 3, &r) && r.action == UZ_REPLACE);
+    assert(flow.down(UZ_KEY_ESCAPE, 0, false, 3, &r) && r.action == UZ_HIDE);
     assert(!uz_session_pending(s));
     flow.up();
     // down test'siz chaqirilsa ham belgi kiradi; up'dan keyin bir xil stamp yangi bosish
@@ -45,7 +48,7 @@ int main() {
     flow.down(UZ_KEY_CHAR, 'h', false, 4, &r);
     assert(r.action == UZ_SHOW);
     flow.up();
-    // Ctrl+Tab ushlanmaydi
-    assert(!flow.test(UZ_KEY_TAB, 0, true, 5, &r) && !uz_session_pending(s));
+    // Ctrl+Esc ushlanmaydi
+    assert(!flow.test(UZ_KEY_ESCAPE, 0, true, 5, &r) && !uz_session_pending(s));
     uz_session_free(s);
 }

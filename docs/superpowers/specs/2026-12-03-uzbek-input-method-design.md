@@ -4,6 +4,10 @@ Sana: 2026-12-03. Holati: tasdiqlangan (2026-12-03).
 
 "(taklif)" belgili bandlar dastlab taklif sifatida kiritilgan va hujjat bilan birga tasdiqlangan.
 
+**O'zgarish (2026-12-03):** qabul qilish tugmasi Tab emas, **o'ng Shift** (yakka bosib,
+yarim soniya ichida qo'yib yuborish). Tab odatdagidek ishlaydi. Quyida "Tab" deyilgan
+joylar shu qoida bilan o'qiladi.
+
 ## Maqsad
 O'zbek alifbosi o'zgardi va odamlar yangi harflarni yozishda qiynalyapti.
 Dastur istalgan matn maydonida (Word, Telegram, Instagram va h.k.) eski yozuvni

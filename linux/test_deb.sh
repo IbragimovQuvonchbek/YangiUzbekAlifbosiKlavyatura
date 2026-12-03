@@ -7,7 +7,8 @@ trap 'rm -rf "$T"' EXIT
 fail() { echo "XATO: $1"; exit 1; }
 
 ./scripts/package-deb.sh >"$T/build.log" 2>&1 || { cat "$T/build.log"; exit 1; }
-DEB=$(ls build/uzbek-new_*_"$(dpkg --print-architecture)".deb)
+VERSION=$(sed -n 's/^VERSION=//p' scripts/package-deb.sh)
+DEB=build/uzbek-new_${VERSION}_$(dpkg --print-architecture).deb
 [ "$(dpkg-deb -f "$DEB" Package)" = uzbek-new ] || fail "paket nomi"
 dpkg-deb -f "$DEB" Depends | grep -q 'ibus' || fail "ibus bog'liqligi"
 dpkg-deb -c "$DEB" | awk '{print $2}' | grep -vq '^root/root$' && fail "fayl egasi root emas"

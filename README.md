@@ -3,13 +3,13 @@
 `o'`, `g'`, `sh`, `ch` yozilganda `ö`, `ğ`, `ş`, `ç` taklif qilinadi.
 Kursorni `o`, `g`, `s`, `c` yoniga qaytarib `'` yoki `h` yozsangiz ham taklif chiqadi
 (ilova kursor atrofidagi matnni bersa).
-**Tab** almashtiradi, **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
+**o'ng Shift**ni bir bosib qo'yib yuborsangiz almashadi (Tab odatdagidek ishlaydi), **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
 Parol, PIN va terminal maydonlarida (ilova maydon turini bildirsa) o'chiq.
 Yozilgan matn saqlanmaydi va hech qayerga yuborilmaydi.
 
 ## Paketdan o'rnatish (Debian, Ubuntu, Kali, amd64)
 
-    sudo apt install ./uzbek-new_0.1.0_amd64.deb
+    sudo apt install ./uzbek-new_0.2.0_amd64.deb
     uzbek-new-setup                # sudo'siz
 
 O'chirish:

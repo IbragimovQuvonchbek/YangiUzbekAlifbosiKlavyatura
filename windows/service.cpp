@@ -108,13 +108,13 @@ public:
         handle(context, vk, info, true, eaten);
         return S_OK;
     }
-    STDMETHODIMP OnTestKeyUp(ITfContext *, WPARAM, LPARAM, BOOL *eaten) override {
-        flow_.up();
+    STDMETHODIMP OnTestKeyUp(ITfContext *context, WPARAM vk, LPARAM info, BOOL *eaten) override {
+        release(context, vk, info);
         *eaten = FALSE;
         return S_OK;
     }
-    STDMETHODIMP OnKeyUp(ITfContext *, WPARAM, LPARAM, BOOL *eaten) override {
-        flow_.up();
+    STDMETHODIMP OnKeyUp(ITfContext *context, WPARAM vk, LPARAM info, BOOL *eaten) override {
+        release(context, vk, info);
         *eaten = FALSE;
         return S_OK;
     }
@@ -145,6 +145,21 @@ private:
         popup_.hide();
     }
 
+    // O'ng Shift qo'yib yuborilganda taklif qabul qilinadi. Ikki marta chaqirilsa,
+    // yadro ikkinchisida hech narsa qilmaydi.
+    void release(ITfContext *context, WPARAM vk, LPARAM info) {
+        flow_.up();
+        if (!context || !uz_is_right_shift(static_cast<unsigned>(vk), static_cast<long>(info)))
+            return;
+        try {
+            const uz_result r = uz_session_accept_up(session_, GetTickCount());
+            if (r.action != UZ_REPLACE) return;
+            popup_.hide();
+            uz_replace(context, client_, r.typed, r.replacement);
+        } catch (...) {
+        }
+    }
+
     // Begona jarayon ichidamiz: istisno tashqariga chiqmasin, xatoda tugma o'tib ketsin.
     void handle(ITfContext *context, WPARAM vk, LPARAM info, bool down, BOOL *eaten) {
         *eaten = FALSE;
@@ -172,14 +187,16 @@ private:
                 uz_session_set_before(session_, before);
             }
 
+            if (uz_is_right_shift(static_cast<unsigned>(vk), static_cast<long>(info)) && !command) {
+                uz_session_accept_down(session_, GetTickCount());
+                return;
+            }
+
             uz_result r = {};
             *eaten = down ? flow_.down(kind, ch, command, stamp, &r)
                           : flow_.test(kind, ch, command, stamp, &r);
             if (r.action == UZ_SHOW) popup_.show(context, client_, r.replacement);
-            if (r.action == UZ_HIDE || r.action == UZ_REPLACE) popup_.hide();
-            if (r.action == UZ_REPLACE &&
-                !uz_replace(context, client_, r.typed, r.replacement))
-                *eaten = FALSE;
+            if (r.action == UZ_HIDE) popup_.hide();
         } catch (...) {
             *eaten = FALSE;
         }

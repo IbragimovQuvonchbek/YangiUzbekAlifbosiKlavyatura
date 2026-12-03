@@ -5,7 +5,6 @@
 
 uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch) {
     switch (vk) {
-        case VK_TAB: return UZ_KEY_TAB;
         case VK_ESCAPE: return UZ_KEY_ESCAPE;
         case VK_BACK: return UZ_KEY_BACKSPACE;
         case VK_SHIFT: case VK_LSHIFT: case VK_RSHIFT:
@@ -20,7 +19,7 @@ uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch) {
 
 bool UzKeyFlow::test(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz_result *out) {
     *out = {};
-    if (!cmd && (kind == UZ_KEY_TAB || kind == UZ_KEY_ESCAPE) && uz_session_pending(s)) return true;
+    if (!cmd && kind == UZ_KEY_ESCAPE && uz_session_pending(s)) return true;
     if (fed && fed_stamp == stamp) return false;
     *out = uz_session_key(s, kind, cp, cmd);
     fed = true;
@@ -45,4 +44,8 @@ bool uz_is_password_edit(const wchar_t *class_name, long style) {
     wchar_t upper[128] = {};
     for (int i = 0; i < 127 && class_name[i]; i++) upper[i] = towupper(class_name[i]);
     return wcsstr(upper, L"EDIT") && (style & ES_PASSWORD);
+}
+
+bool uz_is_right_shift(unsigned vk, long info) {
+    return (vk == VK_SHIFT && ((info >> 16) & 0xff) == 0x36) || vk == VK_RSHIFT;
 }

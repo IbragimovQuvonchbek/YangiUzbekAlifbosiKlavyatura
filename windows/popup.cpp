@@ -4,7 +4,7 @@
 namespace {
 
 const wchar_t kClass[] = L"UzbekNewSuggestion";
-const int kWidth = 108, kHeight = 34;
+const int kWidth = 168, kHeight = 34;
 
 LRESULT CALLBACK popup_proc(HWND window, UINT message, WPARAM wparam, LPARAM lparam) {
     if (message == WM_MOUSEACTIVATE) return MA_NOACTIVATE;
@@ -80,7 +80,7 @@ void UzPopup::show(ITfContext *context, TfClientId client, uint32_t replacement)
         if (!window_) return;
     }
     wchar_t text[32];
-    _snwprintf(text, 31, L"%lc   \x21E5 Tab", static_cast<wint_t>(replacement));
+    _snwprintf(text, 31, L"%lc   \x21E7 o'ng Shift", static_cast<wint_t>(replacement));
     text[31] = 0;
     SetWindowTextW(window_, text);
     const POINT at = place(context, client);

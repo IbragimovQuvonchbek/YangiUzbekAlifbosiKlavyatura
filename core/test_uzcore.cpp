@@ -26,18 +26,46 @@ struct T {
     ~T() { uz_session_free(s); }
     uz_result ch(uint32_t c) { return uz_session_key(s, UZ_KEY_CHAR, c, 0); }
     uz_result k(uz_key_kind kind) { return uz_session_key(s, kind, 0, 0); }
+    // O'ng Shift'ni yakka bosib qo'yib yuborish
+    uz_result tap() { uz_session_accept_down(s, 1000); return uz_session_accept_up(s, 1100); }
 };
 
-static void test_tab_replaces_once() {
+static void test_right_shift_replaces_once() {
     T t;
     t.ch('o');
     uz_result r = t.ch('\'');
     assert(r.action == UZ_SHOW && !r.consumed && r.replacement == 0xF6);
-    r = t.k(UZ_KEY_TAB);
-    assert(r.action == UZ_REPLACE && r.consumed && r.typed[0] == 'o' && r.typed[1] == '\'');
+    r = t.tap();
+    assert(r.action == UZ_REPLACE && !r.consumed && r.typed[0] == 'o' && r.typed[1] == '\'');
     assert(r.replacement == 0xF6);
-    r = t.k(UZ_KEY_TAB);
-    assert(r.action == UZ_NONE && !r.consumed);
+    assert(t.tap().action == UZ_NONE);
+}
+
+static void test_tab_is_ordinary() {
+    T t;
+    t.ch('s'); t.ch('h');
+    uz_result r = t.k(UZ_KEY_OTHER);
+    assert(r.action == UZ_HIDE && !r.consumed);
+    assert(t.tap().action == UZ_NONE);
+}
+
+static void test_shift_used_as_shift() {
+    // Shift+harf: almashtirmaydi
+    { T t; t.ch('s'); t.ch('h'); uz_session_accept_down(t.s, 0); t.ch('A');
+      assert(uz_session_accept_up(t.s, 50).action == UZ_NONE); }
+    // uzoq ushlab turish
+    { T t; t.ch('s'); t.ch('h'); uz_session_accept_down(t.s, 0);
+      assert(uz_session_accept_up(t.s, 501).action == UZ_NONE);
+      assert(t.tap().action == UZ_REPLACE); }  // taklif hali ochiq
+    // avtotakror boshlanish vaqtini yangilamaydi
+    { T t; t.ch('s'); t.ch('h'); uz_session_accept_down(t.s, 0); uz_session_accept_down(t.s, 600);
+      assert(uz_session_accept_up(t.s, 650).action == UZ_NONE); }
+    // Ctrl bilan birga
+    { T t; t.ch('s'); t.ch('h'); uz_session_accept_down(t.s, 0); t.k(UZ_KEY_MODIFIER);
+      assert(uz_session_accept_up(t.s, 50).action == UZ_NONE); }
+    // taklifdan oldin bosilib, keyin qo'yib yuborilgan
+    { T t; t.ch('s'); uz_session_accept_down(t.s, 0); t.ch('h');
+      assert(uz_session_accept_up(t.s, 50).action == UZ_NONE); }
 }
 
 static void test_keep_typing_hides() {
@@ -45,7 +73,7 @@ static void test_keep_typing_hides() {
     t.ch('s'); t.ch('h');
     uz_result r = t.ch('a');
     assert(r.action == UZ_HIDE && !r.consumed);
-    assert(!t.k(UZ_KEY_TAB).consumed);
+    assert(t.tap().action == UZ_NONE);
 }
 
 static void test_escape() {
@@ -53,7 +81,7 @@ static void test_escape() {
     t.ch('c'); t.ch('h');
     uz_result r = t.k(UZ_KEY_ESCAPE);
     assert(r.action == UZ_HIDE && r.consumed);
-    assert(!t.k(UZ_KEY_TAB).consumed);
+    assert(t.tap().action == UZ_NONE);
     assert(!t.k(UZ_KEY_ESCAPE).consumed);
 }
 
@@ -62,7 +90,7 @@ static void test_shift_between_letters() {
     t.ch('S'); t.k(UZ_KEY_MODIFIER);
     assert(t.ch('h').replacement == 0x15E);
     assert(t.k(UZ_KEY_MODIFIER).action == UZ_NONE);
-    assert(t.k(UZ_KEY_TAB).action == UZ_REPLACE);
+    assert(t.tap().action == UZ_REPLACE);
 }
 
 static void test_backspace_correction() {
@@ -78,7 +106,7 @@ static void test_clearing() {
     { T t; t.ch('s'); t.k(UZ_KEY_OTHER); assert(t.ch('h').action == UZ_NONE); }
     { T t; t.ch('s'); uz_session_reset(t.s); assert(t.ch('h').action == UZ_NONE); }
     { T t; t.ch('s'); t.ch('h'); assert(uz_session_reset(t.s).action == UZ_HIDE);
-      assert(!t.k(UZ_KEY_TAB).consumed); }
+      assert(t.tap().action == UZ_NONE); }
 }
 
 static void test_many_backspaces() {
@@ -92,7 +120,7 @@ static void test_letter_before_cursor() {
     { T t; uz_session_set_before(t.s, 'o');
       uz_result r = t.ch('\'');
       assert(r.action == UZ_SHOW && r.typed[0] == 'o' && r.replacement == 0xF6);
-      assert(t.k(UZ_KEY_TAB).action == UZ_REPLACE); }
+      assert(t.tap().action == UZ_REPLACE); }
     { T t; t.ch('a'); uz_session_set_before(t.s, 'S'); assert(t.ch('h').replacement == 0x15E); }
     // faqat keyingi bitta belgiga amal qiladi
     { T t; uz_session_set_before(t.s, 's'); t.ch('a'); t.k(UZ_KEY_OTHER);
@@ -103,7 +131,9 @@ static void test_letter_before_cursor() {
 
 int main() {
     test_pairs();
-    test_tab_replaces_once();
+    test_right_shift_replaces_once();
+    test_tab_is_ordinary();
+    test_shift_used_as_shift();
     test_keep_typing_hides();
     test_escape();
     test_shift_between_letters();
