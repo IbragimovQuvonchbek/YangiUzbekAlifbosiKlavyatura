@@ -26,5 +26,7 @@ void uz_popup_unregister();
 
 // text.cpp: sinxron edit session orqali. false: ilova qo'llamaydi yoki matn mos emas.
 bool uz_read_before(ITfContext *context, TfClientId client, wchar_t *out);
-bool uz_replace(ITfContext *context, TfClientId client, const uint32_t typed[2],
-                uint32_t replacement);
+// Unsupported: ilova matnni bermaydi. Mismatch: matn belgilangan yoki juftlik boshqa.
+enum class UzReplace { Done, Mismatch, Unsupported };
+UzReplace uz_replace(ITfContext *context, TfClientId client, const uint32_t typed[2],
+                     uint32_t replacement);

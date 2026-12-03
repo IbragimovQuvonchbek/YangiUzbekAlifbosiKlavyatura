@@ -70,7 +70,8 @@ bool run_sync(ITfContext *context, TfClientId client, DWORD access, Job &job) {
 }
 
 // Kursor oldidagi `count` belgini qamrab oladigan oraliq. Belgilangan matn bo'lsa nullptr.
-ITfRange *range_before(ITfContext *context, TfEditCookie cookie, LONG count, wchar_t *text) {
+ITfRange *range_before(ITfContext *context, TfEditCookie cookie, LONG count, wchar_t *text,
+                       bool *selected = nullptr) {
     TF_SELECTION selection = {};
     ULONG fetched = 0;
     if (FAILED(context->GetSelection(cookie, TF_DEFAULT_SELECTION, 1, &selection, &fetched)) ||
@@ -80,7 +81,9 @@ ITfRange *range_before(ITfContext *context, TfEditCookie cookie, LONG count, wch
     BOOL empty = FALSE;
     LONG moved = 0;
     ULONG got = 0;
-    if (SUCCEEDED(range->IsEmpty(cookie, &empty)) && empty &&
+    const bool known = SUCCEEDED(range->IsEmpty(cookie, &empty));
+    if (known && !empty && selected) *selected = true;
+    if (known && empty &&
         SUCCEEDED(range->ShiftStart(cookie, -count, &moved, nullptr)) && moved == -count &&
         SUCCEEDED(range->GetText(cookie, 0, text, count, &got)) &&
         got == static_cast<ULONG>(count))
@@ -102,13 +105,20 @@ struct ReadJob : Job {
 struct ReplaceJob : Job {
     const uint32_t *typed;
     wchar_t replacement;
+    UzReplace status = UzReplace::Unsupported;
     bool run(ITfContext *context, TfEditCookie cookie) override {
         wchar_t text[2] = {};
-        ITfRange *range = range_before(context, cookie, 2, text);
-        if (!range) return false;
-        bool ok = static_cast<uint32_t>(text[0]) == typed[0] &&
-                  static_cast<uint32_t>(text[1]) == typed[1] &&
-                  SUCCEEDED(range->SetText(cookie, 0, &replacement, 1));
+        bool selected = false;
+        ITfRange *range = range_before(context, cookie, 2, text, &selected);
+        if (!range) {
+            if (selected) status = UzReplace::Mismatch;
+            return false;
+        }
+        const bool same = static_cast<uint32_t>(text[0]) == typed[0] &&
+                          static_cast<uint32_t>(text[1]) == typed[1];
+        if (!same) status = UzReplace::Mismatch;
+        bool ok = same && SUCCEEDED(range->SetText(cookie, 0, &replacement, 1));
+        if (ok) status = UzReplace::Done;
         if (ok && SUCCEEDED(range->Collapse(cookie, TF_ANCHOR_END))) {
             TF_SELECTION selection = {};
             selection.range = range;
@@ -198,10 +208,11 @@ bool uz_read_before(ITfContext *context, TfClientId client, wchar_t *out) {
     return true;
 }
 
-bool uz_replace(ITfContext *context, TfClientId client, const uint32_t typed[2],
-                uint32_t replacement) {
+UzReplace uz_replace(ITfContext *context, TfClientId client, const uint32_t typed[2],
+                     uint32_t replacement) {
     ReplaceJob job;
     job.typed = typed;
     job.replacement = static_cast<wchar_t>(replacement);  // to'rt harf ham BMP ichida
-    return run_sync(context, client, TF_ES_READWRITE, job);
+    run_sync(context, client, TF_ES_READWRITE, job);
+    return job.status;
 }

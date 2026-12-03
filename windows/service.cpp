@@ -40,6 +40,16 @@ bool blocked(ITfContext *context, TfClientId client) {
     return disabled || password;
 }
 
+// Sichqoncha bosilganini sezish: kursor ko'chgan bo'lishi mumkin, taklif eskiradi.
+long g_clicks = 0;
+
+LRESULT CALLBACK mouse_hook(int code, WPARAM message, LPARAM data) {
+    if (code >= 0 && (message == WM_LBUTTONDOWN || message == WM_RBUTTONDOWN ||
+                      message == WM_MBUTTONDOWN || message == WM_NCLBUTTONDOWN))
+        InterlockedIncrement(&g_clicks);
+    return CallNextHookEx(nullptr, code, message, data);
+}
+
 class Service final : public ITfTextInputProcessor,
                 public ITfKeyEventSink,
                 public ITfThreadMgrEventSink {
@@ -72,6 +82,8 @@ public:
         manager_ = manager;
         manager_->AddRef();
         client_ = client;
+        // Faqat shu oqim xabarlari; boshqa dasturlarga tegmaydi.
+        mouse_ = SetWindowsHookExW(WH_MOUSE, mouse_hook, g_module, GetCurrentThreadId());
         ITfKeystrokeMgr *keys = nullptr;
         if (FAILED(manager_->QueryInterface(IID_ITfKeystrokeMgr, (void **)&keys))) return E_FAIL;
         const HRESULT hr = keys->AdviseKeyEventSink(client_, this, TRUE);
@@ -86,6 +98,8 @@ public:
         return hr;
     }
     STDMETHODIMP Deactivate() override {
+        if (mouse_) UnhookWindowsHookEx(mouse_);
+        mouse_ = nullptr;
         if (!manager_) return S_OK;
         ITfKeystrokeMgr *keys = nullptr;
         if (SUCCEEDED(manager_->QueryInterface(IID_ITfKeystrokeMgr, (void **)&keys))) {
@@ -168,11 +182,26 @@ private:
             UZ_LOG("rshift up: action=%d offered=%d", r.action, uz_session_pending(session_));
             if (r.action != UZ_REPLACE) return;
             popup_.hide();
-            const bool done = uz_replace(context, client_, r.typed, r.replacement);
-            UZ_LOG("replace: ok=%d", done);
-            (void)done;
+            if (clicks_ != g_clicks) {
+                UZ_LOG("replace: skipped after mouse click");
+                return;
+            }
+            const UzReplace status = uz_replace(context, client_, r.typed, r.replacement);
+            UZ_LOG("replace: status=%d", static_cast<int>(status));
+            if (status == UzReplace::Unsupported) send_fallback(r.replacement);
         } catch (...) {
         }
+    }
+
+    void send_fallback(uint32_t replacement) {
+        // Ctrl yoki Alt bosiq bo'lsa, Backspace butun so'zni o'chirishi mumkin.
+        if ((GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU) | GetKeyState(VK_SHIFT)) & 0x8000)
+            return;
+        INPUT inputs[6];
+        uz_fallback_inputs(replacement, inputs);
+        const UINT sent = SendInput(6, inputs, sizeof(INPUT));
+        UZ_LOG("fallback: sent=%u", sent);
+        (void)sent;
     }
 
     // Begona jarayon ichidamiz: istisno tashqariga chiqmasin, xatoda tugma o'tib ketsin.
@@ -216,7 +245,10 @@ private:
             *eaten = down ? flow_.down(kind, ch, command, stamp, &r)
                           : flow_.test(kind, ch, command, stamp, &r);
             if (r.action != UZ_NONE) UZ_LOG("key(%d): action=%d", down, r.action);
-            if (r.action == UZ_SHOW) popup_.show(context, client_, r.replacement);
+            if (r.action == UZ_SHOW) {
+                clicks_ = g_clicks;
+                popup_.show(context, client_, r.replacement);
+            }
             if (r.action == UZ_HIDE) popup_.hide();
         } catch (...) {
             *eaten = FALSE;
@@ -230,6 +262,8 @@ private:
     uz_session *session_;
     UzKeyFlow flow_;
     UzPopup popup_;
+    HHOOK mouse_ = nullptr;
+    long clicks_ = 0;
 };
 
 }  // namespace

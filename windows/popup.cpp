@@ -47,6 +47,18 @@ void register_class() {
     RegisterClassExW(&info);  // allaqachon bor bo'lsa, xato bermasdan o'tamiz
 }
 
+bool system_caret(POINT *at) {
+    GUITHREADINFO info = {};
+    info.cbSize = sizeof(info);
+    if (!GetGUIThreadInfo(GetCurrentThreadId(), &info) || !info.hwndCaret ||
+        info.rcCaret.bottom <= info.rcCaret.top)
+        return false;
+    POINT point = {info.rcCaret.left, info.rcCaret.bottom + 4};
+    if (!ClientToScreen(info.hwndCaret, &point)) return false;
+    *at = point;
+    return true;
+}
+
 // Kursor joyi noma'lum bo'lsa: faol oynaning pastki qismi.
 POINT place(ITfContext *context, TfClientId client) {
     POINT at = {0, 0};
@@ -56,6 +68,7 @@ POINT place(ITfContext *context, TfClientId client) {
     if (caret) {
         at.x = rect.left;
         at.y = rect.bottom + 4;
+    } else if (system_caret(&at)) {
     } else if (GetWindowRect(GetForegroundWindow(), &rect)) {
         at.x = (rect.left + rect.right - kWidth) / 2;
         at.y = rect.bottom - kHeight - 24;

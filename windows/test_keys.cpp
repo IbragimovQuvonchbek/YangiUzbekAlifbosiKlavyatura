@@ -3,6 +3,17 @@
 #include "keys.h"
 
 int main() {
+    // matn bermaydigan ilova uchun: 2 ta Backspace, keyin yangi harf
+    INPUT in[6];
+    uz_fallback_inputs(0x15F, in);
+    for (int i = 0; i < 6; i++) assert(in[i].type == INPUT_KEYBOARD);
+    for (int i = 0; i < 4; i++) {
+        assert(in[i].ki.wVk == VK_BACK);
+        assert(((in[i].ki.dwFlags & KEYEVENTF_KEYUP) != 0) == (i % 2 == 1));
+    }
+    assert(in[4].ki.wScan == 0x15F && in[4].ki.dwFlags == KEYEVENTF_UNICODE);
+    assert(in[5].ki.wScan == 0x15F && in[5].ki.dwFlags == (KEYEVENTF_UNICODE | KEYEVENTF_KEYUP));
+
     assert(uz_blocked_window_class(L"ConsoleWindowClass"));
     assert(uz_blocked_window_class(L"CASCADIA_HOSTING_WINDOW_CLASS"));
     assert(!uz_blocked_window_class(L"Notepad"));

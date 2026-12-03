@@ -1,9 +1,13 @@
 #pragma once
+#include <windows.h>
 #include <wchar.h>
 #include "uzcore.h"
 
 // Virtual-key kodi va undan chiqqan belgi bo'yicha tugma turi.
 uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch);
+
+// Matnni o'qishga ruxsat bermaydigan ilovalar (masalan, WPS) uchun yuboriladigan tugmalar.
+void uz_fallback_inputs(uint32_t replacement, INPUT out[6]);
 
 // Qabul qilish tugmasi: o'ng Shift (skan kodi lParam ichida).
 bool uz_is_right_shift(unsigned vk, long info);
