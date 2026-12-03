@@ -7,6 +7,22 @@ extern "C" {
 /* juftlik mos kelsa yangi harf kodi, aks holda 0 */
 uint32_t uz_match(uint32_t first, uint32_t second);
 
+typedef enum { UZ_KEY_CHAR, UZ_KEY_TAB, UZ_KEY_ESCAPE, UZ_KEY_BACKSPACE,
+               UZ_KEY_MODIFIER, UZ_KEY_OTHER } uz_key_kind;
+typedef enum { UZ_NONE, UZ_SHOW, UZ_HIDE, UZ_REPLACE } uz_action;
+typedef struct {
+    uz_action action;
+    int consumed;          /* 1: tugma ilovaga uzatilmaydi */
+    uint32_t typed[2];     /* SHOW/REPLACE: almashtiriladigan juftlik */
+    uint32_t replacement;  /* SHOW/REPLACE: yangi harf */
+} uz_result;
+
+typedef struct uz_session uz_session;
+uz_session *uz_session_new(void);
+void uz_session_free(uz_session *);
+uz_result uz_session_key(uz_session *, uz_key_kind, uint32_t codepoint, int command_modifier);
+uz_result uz_session_reset(uz_session *);  /* HIDE, agar taklif ochiq bo'lsa */
+
 #ifdef __cplusplus
 }
 #endif
