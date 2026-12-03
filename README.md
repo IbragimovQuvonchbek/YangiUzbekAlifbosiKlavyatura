@@ -1,56 +1,193 @@
-# Yangi o'zbek harflari (Linux)
+# 🇺🇿 Yangi O‘zbek Alifbosi Klaviaturasi — v0.2.0
 
-`o'`, `g'`, `sh`, `ch` yozilganda `ö`, `ğ`, `ş`, `ç` taklif qilinadi.
-Kursorni `o`, `g`, `s`, `c` yoniga qaytarib `'` yoki `h` yozsangiz ham taklif chiqadi
-(ilova kursor atrofidagi matnni bersa).
-**o'ng Shift**ni bir bosib qo'yib yuborsangiz almashadi (Tab odatdagidek ishlaydi), **Esc** taklifni yopadi, yozishda davom etsangiz matn o'zgarmaydi.
-Parol, PIN va terminal maydonlarida (ilova maydon turini bildirsa) o'chiq.
-Yozilgan matn saqlanmaydi va hech qayerga yuborilmaydi.
+Yangi o‘zbek alifbosidagi **Ö, Ğ, Ş, Ç** harflarini kompyuter klaviaturasi orqali oson, tez va qulay yozish imkonini beruvchi bepul dastur.
 
-## Paketdan o'rnatish (Debian, Ubuntu, Kali, amd64)
+Mavjud klaviaturangizni o‘zgartirmasdan, odatiy harf birikmalarini yozish orqali yangi alifbo harflaridan foydalanishingiz mumkin.
 
-    sudo apt install ./uzbek-new_0.2.0_amd64.deb
-    uzbek-new-setup                # sudo'siz
+Dastur **Windows va Linux** operatsion tizimlari uchun mavjud.
 
-O'chirish:
+## ✨ v0.2.0 versiyasidagi yangiliklar
 
-    uzbek-new-setup --remove
-    sudo apt remove uzbek-new
+- 🪟 Windows uchun o‘rnatish dasturi taqdim etildi.
+- ⌨️ Harf almashtirish taklifini **o‘ng Shift (Right Shift)** tugmasi orqali qabul qilish imkoniyati qo‘shildi.
+- ✅ Tab tugmasi o‘zining odatiy vazifasini bajaradi.
+- ❌ Esc tugmasi orqali taklifni bekor qilish mumkin.
+- 🚀 Linux uchun bitta terminal buyrug‘i orqali tezkor o‘rnatish imkoniyati mavjud.
 
-Paket Kali'da yig'ilgan; boshqa distributivlarda hali sinalmagan.
-Paketni o'zingiz yig'ish: `./scripts/package-deb.sh` (avval `setup-deps.sh`).
+---
 
-## Yig'ish
-Debian asosidagi tizim (Kali'da sinalgan), `g++`, `python3-venv`, IBus kerak.
-Root kerak emas.
+## 🪟 Windows uchun
 
-    ./scripts/setup-deps.sh
-    ./scripts/build.sh
-    ./scripts/test-engine.sh     # python3-gi kerak
+### 📥 Yuklab olish
 
-## O'rnatish va o'chirish
+[⬇️ Windows uchun yuklab olish — v0.2.0 (.exe)](https://github.com/IbragimovQuvonchbek/YangiUzbekAlifbosiKlavyatura/releases/download/v0.2.0/uzbek-new-setup-0.2.0.exe)
 
-    ./linux/install.sh
-    ./linux/uninstall.sh
+### ⚙️ O‘rnatish tartibi
 
-## O'rnatmasdan sinash
+1. `uzbek-new-setup-0.2.0.exe` faylini yuklab oling.
+2. Yuklab olingan faylni ishga tushiring.
+3. Dastur hozircha raqamli imzoga ega emas. Agar Windows SmartScreen ogohlantirish oynasini ko‘rsatsa va fayl manbasiga ishonsangiz, **More info → Run anyway** tugmalarini bosing.
+4. O‘rnatish jarayonini yakunlang.
+5. Kompyuter qayta ishga tushirilgach, dasturdan foydalanishingiz mumkin.
 
-    ./build/ibus-engine-uzbek-new --dev     # 1-terminal
-    ibus engine uzbek-new                   # 2-terminal
-    ibus engine xkb:us::eng                 # qaytarish
+> ⚠️ **Muhim:** O‘rnatishdan oldin barcha ochiq hujjatlaringizni saqlang. O‘rnatish yakunlangach, kompyuter avtomatik ravishda qayta ishga tushiriladi.
 
-## Cheklovlar
-- Ilova kursor atrofidagi matnni bermasa, kursor ko'chganini tekshirib bo'lmaydi.
-- Qo'lda sinov GNOME Wayland'da qilingan. KDE va boshqa muhitlar sinalmagan.
-- Chrome/Electron uchun maxsus sozlash qayd etilmagan.
+### 💻 Tizim bilan mosligi
 
-## Windows (sinov bosqichida)
-`uzbek-new-setup-0.2.0.exe` ni ishga tushiring. "Asosiy til qilib o'rnatish" belgisini
-xohishingizga qarab qo'ying; tugagach kompyuter qayta yoqiladi. O'chirish:
-"Programs and Features". Imzosiz, shuning uchun Windows ogohlantiradi. Microsoft Store
-ilovalari va Start qidiruvida ishlamaydi. Windows 10 da sinalmoqda; 7, 8, 8.1, 11 sinalmagan.
+| Operatsion tizim | Holati |
+|---|---|
+| Windows 11 | ⚪ Hali sinalmagan |
+| Windows 10 | 🟢 Sinalgan |
+| Windows 8.1 | ⚪ Hali sinalmagan |
+| Windows 8 | ⚪ Hali sinalmagan |
+| Windows 7 | ⚪ Hali sinalmagan |
 
-Yig'ish (Linuxda; MinGW va NSIS kerak): `./scripts/build-windows.sh`.
+### ⚠️ Ma’lum cheklovlar
 
-## Muallif
-Ibragimov Kuvonchbek · [GitHub](https://github.com/IbragimovQuvonchbek) · [Telegram](https://t.me/IbragimovQuvonchbek)
+- Microsoft Store ilovalari va Windows Start menyusining qidiruv maydonida ishlamaydi.
+- Ayrim dasturlarda (Notepad, WPS Office) kursorni avval yozilgan harf yoniga qaytarib, harfni almashtirish ishlamasligi mumkin.
+- Bunday dasturlarda almashtirish taklifi paydo bo‘lgandan so‘ng kursor joylashuvini o‘zgartirsangiz, o‘ng Shift tugmasini bosmang.
+
+### 🗑️ Dasturni o‘chirish
+
+Windows tizimida quyidagi bo‘limga o‘ting:
+
+**Control Panel → Programs and Features → Uzbek New → Uninstall**
+
+---
+
+## 🐧 Linux uchun
+
+Linux versiyasi **AMD64 (x86-64)** arxitekturasi, **GNOME** ish stoli muhiti va **IBus** kiritish tizimi uchun mo‘ljallangan.
+
+### 🚀 Tezkor avtomatik o‘rnatish (tavsiya etiladi)
+
+Terminalni oching (`Ctrl + Alt + T`) va quyidagi buyruqni to‘liq nusxalab, terminalga joylashtiring:
+
+```bash
+sudo apt update && \
+sudo apt install -y wget && \
+wget -O /tmp/uzbek-new_0.2.0_amd64.deb https://github.com/IbragimovQuvonchbek/YangiUzbekAlifbosiKlavyatura/releases/download/v0.2.0/uzbek-new_0.2.0_amd64.deb && \
+sudo apt install -y /tmp/uzbek-new_0.2.0_amd64.deb && \
+ibus restart && \
+uzbek-new-setup
+```
+
+Ushbu buyruq avtomatik ravishda:
+
+- Paketlar ro‘yxatini yangilaydi.
+- Kerakli `wget` dasturini o‘rnatadi.
+- GitHub orqali dasturni yuklab oladi.
+- Dasturni va kerakli bog‘liqliklarni o‘rnatadi.
+- IBus xizmatini qayta ishga tushiradi.
+- Klaviaturani sozlash buyrug‘ini bajaradi.
+
+O‘rnatish yakunlangach, **Super + Space** tugmalar birikmasi orqali **O‘zbek (yangi)** klaviaturasini tanlang.
+
+> Super — klaviaturadagi Windows logotipi tushirilgan tugma.
+
+### 📥 Qo‘lda yuklab olish va o‘rnatish
+
+[⬇️ Linux uchun yuklab olish — v0.2.0 (.deb)](https://github.com/IbragimovQuvonchbek/YangiUzbekAlifbosiKlavyatura/releases/download/v0.2.0/uzbek-new_0.2.0_amd64.deb)
+
+Terminalni yuklab olingan fayl joylashgan papkada oching va quyidagi buyruqlarni bajaring:
+
+```bash
+sudo apt install ./uzbek-new_0.2.0_amd64.deb
+ibus restart
+```
+
+Agar dasturni birinchi marta o‘rnatayotgan bo‘lsangiz:
+
+```bash
+uzbek-new-setup
+```
+
+So‘ng **Super + Space** orqali **O‘zbek (yangi)** klaviaturasini tanlang.
+
+### 💻 Tizim bilan mosligi
+
+| Linux distributivi | Holati |
+|---|---|
+| Kali Linux (GNOME) | 🟢 Sinalgan |
+| Ubuntu | ⚪ Hali sinalmagan |
+| Debian | ⚪ Hali sinalmagan |
+| Linux Mint | ⚪ Hali sinalmagan |
+| Boshqa distributivlar | ⚪ Hali sinalmagan |
+
+### 🗑️ Tezkor o‘chirish
+
+Dasturni tizimdan olib tashlash uchun quyidagi buyruqni terminalga nusxalang:
+
+```bash
+uzbek-new-setup --remove && \
+sudo apt remove -y uzbek-new && \
+ibus restart
+```
+
+Ushbu buyruq klaviatura sozlamalarini olib tashlaydi, dastur paketini o‘chiradi va IBus xizmatini qayta ishga tushiradi.
+
+---
+
+## ⌨️ Klaviaturadan qanday foydalaniladi?
+
+Kerakli harf birikmasini yozing. Almashtirish taklifi paydo bo‘lgach, **o‘ng Shift tugmasini bir marta bosib, qo‘yib yuboring.**
+
+| Yoziladigan birikma | Natija |
+|---|---|
+| `O'` | Ö |
+| `o'` | ö |
+| `G'` | Ğ |
+| `g'` | ğ |
+| `Sh` | Ş |
+| `sh` | ş |
+| `Ch` | Ç |
+| `ch` | ç |
+
+### 🎮 Boshqaruv tugmalari
+
+| Tugma | Vazifasi |
+|---|---|
+| Right Shift | Almashtirish taklifini qabul qilish |
+| Esc | Almashtirish taklifini bekor qilish |
+| Tab | Odatiy vazifasini bajarish |
+
+### 📝 Amaliy misollar
+
+| Odatiy yozuv | Yangi alifboda |
+|---|---|
+| O'zbekiston | Özbekiston |
+| O'zbek tili | Özbek tili |
+| O'quvchi | Öquvçi |
+| G'alaba | Ğalaba |
+| Shahar | Şahar |
+| Chiroyli | Çiroyli |
+| O'qituvchi | Öqituvçi |
+| Bog'cha | Boğça |
+| Qo'shiq | Qöşiq |
+
+---
+
+## 🐞 Xatoliklar va takliflar
+
+Dastur rivojlantirilmoqda. Agar dasturdan foydalanish davomida biror xatolikka duch kelsangiz, yangi imkoniyatlar bo‘yicha takliflaringiz bo‘lsa yoki boshqa operatsion tizimda muvaffaqiyatli sinab ko‘rgan bo‘lsangiz, bizga xabar bering.
+
+[🐞 GitHub Issues — xatolik yoki taklif yuborish](https://github.com/IbragimovQuvonchbek/YangiUzbekAlifbosiKlavyatura/issues)
+
+## ⭐ Loyihani qo‘llab-quvvatlash
+
+Agar ushbu dastur sizga foydali bo‘lsa, GitHub repozitoriysiga **Star ⭐** bosish orqali loyihani qo‘llab-quvvatlashingiz mumkin.
+
+Dasturni do‘stlaringiz, hamkasblaringiz va o‘zbek tilida yozuvchi boshqa foydalanuvchilar bilan ulashing!
+
+## 👨‍💻 Muallif va bog‘lanish
+
+- **Muallif:** Ibragimov Kuvonchbek
+- **Telegram:** [@IbragimovQuvonchbek](https://t.me/IbragimovQuvonchbek)
+- **GitHub:** [IbragimovQuvonchbek](https://github.com/IbragimovQuvonchbek)
+
+---
+
+🇺🇿 **O‘zbek tilining raqamli kelajagi sari bir qadam!**
+
+*Özbek tilining raqamli kelajagi sari bir qadam!*
