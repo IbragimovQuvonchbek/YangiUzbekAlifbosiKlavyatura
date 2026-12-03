@@ -159,6 +159,9 @@ public:
 
 private:
     ~Service() {
+        // Deactivate chaqirilmagan bo'lsa ham hook qolib ketmasin.
+        if (mouse_) UnhookWindowsHookEx(mouse_);
+        if (manager_) manager_->Release();
         uz_session_free(session_);
         InterlockedDecrement(&g_objects);
     }
@@ -197,6 +200,11 @@ private:
         // Ctrl yoki Alt bosiq bo'lsa, Backspace butun so'zni o'chirishi mumkin.
         if ((GetKeyState(VK_CONTROL) | GetKeyState(VK_MENU) | GetKeyState(VK_SHIFT)) & 0x8000)
             return;
+        const HWND focus = GetFocus();
+        wchar_t name[128] = {};
+        if (!focus || !GetClassNameW(focus, name, 127) ||
+            !uz_fallback_allowed(name, HIWORD(GetQueueStatus(QS_KEY)) != 0))
+            return;
         INPUT inputs[6];
         uz_fallback_inputs(replacement, inputs);
         const UINT sent = SendInput(6, inputs, sizeof(INPUT));
@@ -218,7 +226,7 @@ private:
             const bool command =
                 (state[VK_CONTROL] | state[VK_MENU] | state[VK_LWIN] | state[VK_RWIN]) & 0x80;
             const uz_key_kind kind = uz_vk_kind(static_cast<unsigned>(vk), ch);
-            const unsigned stamp = static_cast<unsigned>(info);
+            const uint64_t stamp = uz_key_stamp(static_cast<long>(info), GetMessageTime());
 
             if (blocked(context, client_)) {
                 reset();

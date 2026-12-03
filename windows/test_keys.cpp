@@ -3,6 +3,15 @@
 #include "keys.h"
 
 int main() {
+    // bir xabarning takror chaqiruvi bir xil, avtotakrorning keyingi bosishi boshqa
+    assert(uz_key_stamp(0x40100001, 500) == uz_key_stamp(0x40100001, 500));
+    assert(uz_key_stamp(0x40100001, 500) != uz_key_stamp(0x40100001, 533));
+    // zaxira o'chirish: navbatda tugma kutib turgan yoki ro'yxat oynasi bo'lsa mumkin emas
+    assert(uz_fallback_allowed(L"KsoViewWnd", false));
+    assert(!uz_fallback_allowed(L"KsoViewWnd", true));
+    assert(!uz_fallback_allowed(L"SysListView32", false));
+    assert(!uz_fallback_allowed(L"SysTreeView32", false));
+
     // matn bermaydigan ilova uchun: 2 ta Backspace, keyin yangi harf
     INPUT in[6];
     uz_fallback_inputs(0x15F, in);

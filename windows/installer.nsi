@@ -12,6 +12,7 @@ Unicode true
 !define TIP "0443:{EB872D18-CAD9-4047-A0B5-68DE19B93E80}{0594106B-E027-4119-8A68-355A870EB745}"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\UzbekNew"
 
+Var ModuleDir
 Name "${NAME}"
 OutFile "${OUT}"
 RequestExecutionLevel admin
@@ -33,7 +34,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "O'rnatildi"
-!define MUI_FINISHPAGE_TEXT "Tugatish uchun kompyuter qayta yoqiladi.$\r$\n$\r$\n'Tugatish'ni bosishdan oldin ochiq hujjatlaringizni saqlang.$\r$\n$\r$\nKeyin sh yozib, o'ng Shift'ni bosib ko'ring."
+!define MUI_FINISHPAGE_TEXT "Tugatish uchun kompyuter qayta yoqiladi.$\r$\n$\r$\n'Tugatish'ni bosishdan oldin ochiq hujjatlaringizni saqlang.$\r$\n$\r$\nBoshqa foydalanuvchi uchun administrator paroli bilan o'rnatilgan bo'lsa, tilni Sozlamalardan qo'lda qo'shing."
 !define MUI_FINISHPAGE_BUTTON "Tugatish"
 !define MUI_FINISHPAGE_LINK "Telegram: t.me/IbragimovQuvonchbek"
 !define MUI_FINISHPAGE_LINK_LOCATION "${TELEGRAM}"
@@ -52,20 +53,21 @@ VIAddVersionKey /LANG=${LANG_UZBEK} "FileVersion" "${VERSION}"
 VIAddVersionKey /LANG=${LANG_UZBEK} "LegalCopyright" "${AUTHOR}"
 
 !macro Regsvr FLAGS ARCH SYSDIR
-    ExecWait '"${SYSDIR}\regsvr32.exe" /s ${FLAGS} "$INSTDIR\${VERSION}\${ARCH}\uzbek-new.dll"' $0
+    ExecWait '"${SYSDIR}\regsvr32.exe" /s ${FLAGS} "$ModuleDir\${ARCH}\uzbek-new.dll"' $0
 !macroend
 
 Section "Dastur (shart)" SecCore
     SectionIn RO
     SetOutPath "$INSTDIR"
     File "assets\icon.ico"
-    ; Versiya papkasi: ochiq dasturlar eski DLL'ni band qilib tursa ham o'rnatiladi.
-    SetOutPath "$INSTDIR\${VERSION}"
     File "language.ps1"
-    SetOutPath "$INSTDIR\${VERSION}\x86"
+    ; Har o'rnatishda yangi papka: band yoki o'chirishga belgilangan eski DLL'ga tegilmaydi.
+    System::Call 'kernel32::GetTickCount() i.r2'
+    StrCpy $ModuleDir "$INSTDIR\v${VERSION}-$2"
+    SetOutPath "$ModuleDir\x86"
     File "${DLL86}"
     ${If} ${RunningX64}
-        SetOutPath "$INSTDIR\${VERSION}\x64"
+        SetOutPath "$ModuleDir\x64"
         File "${DLL64}"
         ${DisableX64FSRedirection}
         !insertmacro Regsvr "" x64 "$SYSDIR"
@@ -77,9 +79,22 @@ Section "Dastur (shart)" SecCore
     ${EndIf}
     StrCmp $0 0 registered
     failed:
+        ; Yarim o'rnatilgan holat qolmasin.
+        ${If} ${RunningX64}
+            ${DisableX64FSRedirection}
+            ExecWait '"$SYSDIR\regsvr32.exe" /s /u "$ModuleDir\x64\uzbek-new.dll"'
+            ${EnableX64FSRedirection}
+        ${EndIf}
+        Delete /REBOOTOK "$ModuleDir\x64\uzbek-new.dll"
+        Delete /REBOOTOK "$ModuleDir\x86\uzbek-new.dll"
+        RMDir /REBOOTOK "$ModuleDir\x64"
+        RMDir /REBOOTOK "$ModuleDir\x86"
+        RMDir /REBOOTOK "$ModuleDir"
         Abort "Modulni ro'yxatga olib bo'lmadi (kod $0)."
     registered:
 
+    SetOutPath "$INSTDIR"
+    WriteRegStr HKLM "${UNKEY}" "ModuleDir" "$ModuleDir"
     WriteUninstaller "$INSTDIR\uninstall.exe"
     WriteRegStr HKLM "${UNKEY}" "DisplayName" "${NAME}"
     WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "${VERSION}"
@@ -102,11 +117,11 @@ Section "-til"
             StrCpy $1 "-MakeDefault"
         ${EndIf}
         ${DisableX64FSRedirection}
-        nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\${VERSION}\language.ps1" $1'
+        nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\language.ps1" $1'
         Pop $0
         ${EnableX64FSRedirection}
         StrCmp $0 0 +2
-            DetailPrint "Tilni qo'shib bo'lmadi: Sozlamalar > Til bo'limidan qo'shing."
+            MessageBox MB_ICONEXCLAMATION "Tilni avtomatik qo'shib bo'lmadi.$\r$\nSozlamalar > Til bo'limidan O'zbek klaviaturasini qo'shing." /SD IDOK
     ${Else}
         System::Call 'input.dll::InstallLayoutOrTip(w "${TIP}", i 0) i.r0'
         ${If} ${SectionIsSelected} ${SecDefault}
@@ -117,7 +132,7 @@ SectionEnd
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
     !insertmacro MUI_DESCRIPTION_TEXT ${SecCore} "Klaviatura moduli."
-    !insertmacro MUI_DESCRIPTION_TEXT ${SecDefault} "Kompyuter yoqilganda o'zbek klaviaturasi tanlangan bo'ladi. Inglizcha yozish o'zgarmaydi."
+    !insertmacro MUI_DESCRIPTION_TEXT ${SecDefault} "O'zbek tili ro'yxatda birinchi bo'ladi va yoqilganda tanlanadi. Klaviatura joylashuvi AQShniki. Ba'zi ilovalar tilni ham shu ro'yxatdan oladi."
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 Function .onInit
@@ -148,12 +163,13 @@ FunctionEnd
 Section "Uninstall"
     ${If} ${AtLeastWin8}
         ${DisableX64FSRedirection}
-        nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\${VERSION}\language.ps1" -Remove'
+        nsExec::ExecToLog '"$SYSDIR\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\language.ps1" -Remove'
         Pop $0
         ${EnableX64FSRedirection}
     ${Else}
         System::Call 'input.dll::InstallLayoutOrTip(w "${TIP}", i 1) i.r0'  ; ILOT_UNINSTALL
     ${EndIf}
+    ReadRegStr $ModuleDir HKLM "${UNKEY}" "ModuleDir"
     ${If} ${RunningX64}
         !insertmacro Regsvr "/u" x86 "$WINDIR\SysWOW64"
         ${DisableX64FSRedirection}
@@ -163,15 +179,22 @@ Section "Uninstall"
         !insertmacro Regsvr "/u" x86 "$SYSDIR"
     ${EndIf}
 
-    ; Band fayllar keyingi qayta yoqishda o'chiriladi.
-    Delete /REBOOTOK "$INSTDIR\${VERSION}\x64\uzbek-new.dll"
-    Delete /REBOOTOK "$INSTDIR\${VERSION}\x86\uzbek-new.dll"
-    Delete "$INSTDIR\${VERSION}\language.ps1"
+    ; Barcha versiya papkalari. Band fayllar keyingi qayta yoqishda o'chiriladi.
+    FindFirst $3 $4 "$INSTDIR\v*"
+    next:
+        StrCmp $4 "" end
+        Delete /REBOOTOK "$INSTDIR\$4\x64\uzbek-new.dll"
+        Delete /REBOOTOK "$INSTDIR\$4\x86\uzbek-new.dll"
+        RMDir /REBOOTOK "$INSTDIR\$4\x64"
+        RMDir /REBOOTOK "$INSTDIR\$4\x86"
+        RMDir /REBOOTOK "$INSTDIR\$4"
+        FindNext $3 $4
+        Goto next
+    end:
+    FindClose $3
+    Delete "$INSTDIR\language.ps1"
     Delete "$INSTDIR\icon.ico"
     Delete "$INSTDIR\uninstall.exe"
-    RMDir /REBOOTOK "$INSTDIR\${VERSION}\x64"
-    RMDir /REBOOTOK "$INSTDIR\${VERSION}\x86"
-    RMDir /REBOOTOK "$INSTDIR\${VERSION}"
     RMDir /REBOOTOK "$INSTDIR"
     DeleteRegKey HKLM "${UNKEY}"
     IfRebootFlag 0 done

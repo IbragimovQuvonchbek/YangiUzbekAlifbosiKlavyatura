@@ -12,14 +12,19 @@ KEY='[Software\\Classes\\CLSID\\{EB872D18-CAD9-4047-A0B5-68DE19B93E80}\\InprocSe
 
 wineboot -i >/dev/null 2>&1; wineserver -w
 wine "$SETUP" /S; wineserver -w
-for f in 0.2.0/x64/uzbek-new.dll 0.2.0/x86/uzbek-new.dll 0.2.0/language.ps1 uninstall.exe icon.ico; do
+for f in language.ps1 uninstall.exe icon.ico; do
     [ -f "$DIR/$f" ] || fail "o'rnatilmadi: $f"
 done
+modules() { find "$DIR" -name uzbek-new.dll 2>/dev/null | wc -l; }
+[ "$(modules)" = 2 ] || fail "modul fayllari"
+# qayta o'rnatish yangi papkaga tushadi: band yoki o'chirishga belgilangan faylga tegmaydi
+wine "$SETUP" /S; wineserver -w
+[ "$(modules)" = 4 ] || fail "qayta o'rnatish eski papkani qayta yozdi"
 grep -qF "$KEY" "$WINEPREFIX/system.reg" || fail "modul ro'yxatga olinmadi"
 grep -q 'Ibragimov Kuvonchbek' "$WINEPREFIX/system.reg" || fail "Programs and Features yozuvi yo'q"
 
 wine "$DIR/uninstall.exe" /S _?='C:\Program Files\UzbekNew'; wineserver -w
-[ ! -f "$DIR/0.2.0/x64/uzbek-new.dll" ] || fail "DLL qoldi"
+[ "$(modules)" = 0 ] || fail "eski yoki yangi DLL qoldi"
 if grep -qF "$KEY" "$WINEPREFIX/system.reg"; then fail "registr yozuvi qoldi"; fi
 if grep -q 'Ibragimov Kuvonchbek' "$WINEPREFIX/system.reg"; then fail "dastur yozuvi qoldi"; fi
 echo "windows o'rnatuvchi testlari o'tdi"

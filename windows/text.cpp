@@ -25,6 +25,8 @@ public:
         InterlockedIncrement(&g_objects);
     }
     bool ok = false;
+    bool ran = false;       // DoEditSession chaqirildi
+    bool answered = false;  // belgilash o'qildi: javob ishonchli
 
     STDMETHODIMP QueryInterface(REFIID iid, void **out) override {
         if (iid == IID_IUnknown || iid == IID_ITfEditSession) {
@@ -42,7 +44,18 @@ public:
         return left;
     }
     STDMETHODIMP DoEditSession(TfEditCookie cookie) override {
-        if (job_) ok = job_->run(context_, cookie);
+        if (job_) {
+            ran = true;
+            TF_SELECTION selection = {};
+            ULONG fetched = 0;
+            if (SUCCEEDED(context_->GetSelection(cookie, TF_DEFAULT_SELECTION, 1, &selection,
+                                                 &fetched)) &&
+                fetched == 1) {
+                answered = true;
+                selection.range->Release();
+            }
+            ok = job_->run(context_, cookie);
+        }
         job_ = nullptr;  // job stekda turadi, ikkinchi marta ishlatilmaydi
         return S_OK;
     }
@@ -57,7 +70,9 @@ private:
     long refs_ = 1;
 };
 
-bool run_sync(ITfContext *context, TfClientId client, DWORD access, Job &job) {
+// reached: sessiya ishladi va ilova belgilashni berdi (job natijasidan qat'i nazar).
+bool run_sync(ITfContext *context, TfClientId client, DWORD access, Job &job,
+              bool *reached = nullptr) {
     EditSession *session = new (std::nothrow) EditSession(context, &job);
     if (!session) return false;
     HRESULT result = E_FAIL;
@@ -65,6 +80,8 @@ bool run_sync(ITfContext *context, TfClientId client, DWORD access, Job &job) {
         context->RequestEditSession(client, session, TF_ES_SYNC | access, &result);
     const bool ok = SUCCEEDED(hr) && SUCCEEDED(result) && session->ok;
     if (!ok) UZ_LOG("edit session: access=%lx hr=%08lx result=%08lx job=%d", access, hr, result, session->ok);
+    if (reached)
+        *reached = SUCCEEDED(hr) && SUCCEEDED(result) && session->ran && session->answered;
     session->Release();
     return ok;
 }
@@ -191,7 +208,8 @@ struct CaretJob : Job {
 
 bool uz_has_password_scope(ITfContext *context, TfClientId client) {
     ScopeJob job;
-    return run_sync(context, client, TF_ES_READ, job) && job.password;
+    // Javob olinmasa, parol emasligiga kafolat yo'q: modul aralashmaydi.
+    return !run_sync(context, client, TF_ES_READ, job) || job.password;
 }
 
 bool uz_caret_rect(ITfContext *context, TfClientId client, RECT *out) {
@@ -213,6 +231,9 @@ UzReplace uz_replace(ITfContext *context, TfClientId client, const uint32_t type
     ReplaceJob job;
     job.typed = typed;
     job.replacement = static_cast<wchar_t>(replacement);  // to'rt harf ham BMP ichida
-    run_sync(context, client, TF_ES_READWRITE, job);
+    bool reached = false;
+    run_sync(context, client, TF_ES_READWRITE, job, &reached);
+    // Sessiya rad etilgan bo'lsa, hech narsa o'chirilmaydi.
+    if (!reached && job.status == UzReplace::Unsupported) return UzReplace::Mismatch;
     return job.status;
 }

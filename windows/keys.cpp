@@ -17,7 +17,7 @@ uz_key_kind uz_vk_kind(unsigned vk, wchar_t ch) {
     return ch >= 0x20 && ch != 0x7f ? UZ_KEY_CHAR : UZ_KEY_OTHER;
 }
 
-bool UzKeyFlow::test(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz_result *out) {
+bool UzKeyFlow::test(uz_key_kind kind, uint32_t cp, bool cmd, uint64_t stamp, uz_result *out) {
     *out = {};
     if (!cmd && kind == UZ_KEY_ESCAPE && uz_session_pending(s)) return true;
     if (fed && fed_stamp == stamp) return false;
@@ -27,7 +27,7 @@ bool UzKeyFlow::test(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz
     return false;
 }
 
-bool UzKeyFlow::down(uz_key_kind kind, uint32_t cp, bool cmd, unsigned stamp, uz_result *out) {
+bool UzKeyFlow::down(uz_key_kind kind, uint32_t cp, bool cmd, uint64_t stamp, uz_result *out) {
     *out = {};
     if (fed && fed_stamp == stamp) return false;
     *out = uz_session_key(s, kind, cp, cmd);
@@ -64,4 +64,16 @@ void uz_fallback_inputs(uint32_t replacement, INPUT out[6]) {
             out[i].ki.dwFlags = KEYEVENTF_UNICODE | (up ? KEYEVENTF_KEYUP : 0);
         }
     }
+}
+
+uint64_t uz_key_stamp(long info, long message_time) {
+    return (static_cast<uint64_t>(static_cast<uint32_t>(message_time)) << 32) |
+           static_cast<uint32_t>(info);
+}
+
+bool uz_fallback_allowed(const wchar_t *focus_class, bool keys_pending) {
+    // Navbatdagi tugma Backspace'dan oldin yetib borsa, boshqa harf o'chadi.
+    // Ro'yxat va daraxt oynalarida Backspace orqaga qaytaradi.
+    return !keys_pending && wcscmp(focus_class, L"SysListView32") &&
+           wcscmp(focus_class, L"SysTreeView32");
 }
