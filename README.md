@@ -44,5 +44,13 @@ Root kerak emas.
 - Qo'lda sinov GNOME Wayland'da qilingan. KDE va boshqa muhitlar sinalmagan.
 - Chrome/Electron uchun maxsus sozlash qayd etilmagan.
 
+## Windows (sinov bosqichida)
+`uzbek-new-setup-0.2.0.exe` ni ishga tushiring. "Asosiy til qilib o'rnatish" belgisini
+xohishingizga qarab qo'ying; tugagach kompyuter qayta yoqiladi. O'chirish:
+"Programs and Features". Imzosiz, shuning uchun Windows ogohlantiradi. Microsoft Store
+ilovalari va Start qidiruvida ishlamaydi. Windows 10 da sinalmoqda; 7, 8, 8.1, 11 sinalmagan.
+
+Yig'ish (Linuxda; MinGW va NSIS kerak): `./scripts/build-windows.sh`.
+
 ## Muallif
 Ibragimov Kuvonchbek · [GitHub](https://github.com/IbragimovQuvonchbek) · [Telegram](https://t.me/IbragimovQuvonchbek)

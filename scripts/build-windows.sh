@@ -14,3 +14,8 @@ for arch in x64 x86; do
         echo "o'tdi: $t"
     done
 done
+
+makensis -V2 -INPUTCHARSET UTF8 -DOUT="$PWD/build/uzbek-new-setup-0.2.0.exe" \
+    -DDLL64="$PWD/build/win-x64/windows/uzbek-new.dll" \
+    -DDLL86="$PWD/build/win-x86/windows/uzbek-new.dll" windows/installer.nsi
+echo "tayyor: build/uzbek-new-setup-0.2.0.exe"
